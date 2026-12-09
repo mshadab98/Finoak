@@ -1,1 +1,83 @@
 # Ledgoryx
+
+Digital Banking & Payment Infrastructure Platform built with NestJS, TypeScript, PostgreSQL and a planned Next.js frontend.
+
+**Sandbox only:** virtual funds and synthetic identities. No real banking or payment processing. The project is under development; see [ARCHITECTURE.md](ARCHITECTURE.md) for planned modules and design.
+
+## Local setup
+
+Prerequisites: Node.js compatible with the backend package.json (the development environment uses Node 24), npm, PostgreSQL and Git.
+
+```bash
+cd backend
+npm install
+cp .env.example .env
+```
+
+Run these from the `backend` folder. Create a local PostgreSQL database using your existing local database role:
+
+```bash
+createdb ledgoryx_db
+```
+
+If the database already exists, skip creation. Set the actual local credentials in `backend/.env`:
+
+```env
+NODE_ENV=development
+PORT=4000
+APP_NAME=Ledgoryx
+API_PREFIX=api/v1
+FRONTEND_URL=http://localhost:3000
+DB_HOST=localhost
+DB_PORT=5432
+DB_USERNAME=your_local_role
+DB_PASSWORD=your_local_password
+DB_DATABASE=ledgoryx_db
+```
+
+Never commit `.env`. Use the actual local authentication configuration; a password may be unnecessary for some local installations.
+
+Once the migration scripts and initial migration are present:
+
+```bash
+npm run migration:show
+npm run migration:run
+npm run start:dev
+```
+
+- API: http://localhost:4000/api/v1
+- Swagger (development): http://localhost:4000/api/v1/docs
+
+Port 5000 is avoided because macOS AirPlay Receiver uses it.
+
+## Build and tests
+
+```bash
+npm run build
+npm run test        # unit tests
+npm run test:e2e    # end-to-end (needs local PostgreSQL)
+npm run lint
+```
+
+Use an isolated database for database integration tests.
+
+## Development status
+
+Foundation in progress. Verify SystemSetting and the initial migration before starting Authentication. Redis, workers, frontend and payment modules are planned, not required for the initial local setup.
+
+## Project docs
+
+| File | Contents |
+|---|---|
+| [CLAUDE.md](CLAUDE.md) | 18 strict development rules |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | System architecture |
+| [MODULES.md](MODULES.md) | Module roadmap and status |
+| [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) | Database design |
+| [TRANSFER_ENGINE.md](TRANSFER_ENGINE.md) | Money transfer flow |
+| [PAYMENT_GATEWAY.md](PAYMENT_GATEWAY.md) | Merchant integration |
+| [PORTALS.md](PORTALS.md) | Frontend portals |
+| [UNIQUE_FEATURES.md](UNIQUE_FEATURES.md) | Differentiating features |
+
+## Engineering rules
+
+Use migrations, never TypeORM synchronize. Use integer minor units for money, balanced append-only ledger postings, atomic transactions and backend authorization. Keep secrets out of source control and use synthetic data only. See [ARCHITECTURE.md](ARCHITECTURE.md) for module boundaries and API contracts.
