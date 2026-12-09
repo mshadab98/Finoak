@@ -30,7 +30,7 @@ Any money movement must follow the mandatory flow in [TRANSFER_ENGINE.md](TRANSF
 
 External merchant integration (API keys, payment intents, hosted checkout, signed webhooks) follows [PAYMENT_GATEWAY.md](PAYMENT_GATEWAY.md).
 
-Database tables and conventions follow [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md).
+Database tables and conventions follow [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md). Differentiating features are in [UNIQUE_FEATURES.md](UNIQUE_FEATURES.md).
 
 The four frontend portals (Customer, Merchant, Super Admin, Developer) and their features are in [PORTALS.md](PORTALS.md).
 
