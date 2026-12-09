@@ -23,6 +23,9 @@ These rules are mandatory for every change in this project. Read and check them 
 | 17 | No paid services unless truly necessary (prefer free/open-source/local). |
 | 18 | No feature is "complete" without passing tests. |
 
+## Module roadmap
+All planned modules and their status are in [MODULES.md](MODULES.md). Build one module at a time; finish it (code + passing tests + push) and update its status before starting the next.
+
 ## Working checklist for every task
 1. Re-read the rules above and note which ones the task touches.
 2. Implement following those rules.
