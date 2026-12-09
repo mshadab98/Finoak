@@ -58,7 +58,7 @@ Kafka, microservices and AI integrations are optional extensions, not initial de
 
 ## 3. Backend module catalog
 
-These 32 logical modules (see [MODULES.md](MODULES.md)) are proposed; several may share a NestJS module initially.
+These 30 logical modules (see [MODULES.md](MODULES.md)) are proposed; several may share a NestJS module initially.
 
 | Domain | Modules |
 |---|---|
