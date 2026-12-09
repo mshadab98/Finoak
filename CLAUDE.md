@@ -26,6 +26,8 @@ These rules are mandatory for every change in this project. Read and check them 
 ## Module roadmap
 All planned modules and their status are in [MODULES.md](MODULES.md). Build one module at a time; finish it (code + passing tests + push) and update its status before starting the next.
 
+Any money movement must follow the mandatory flow in [TRANSFER_ENGINE.md](TRANSFER_ENGINE.md).
+
 The four frontend portals (Customer, Merchant, Super Admin, Developer) and their features are in [PORTALS.md](PORTALS.md).
 
 ## Working checklist for every task
