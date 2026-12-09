@@ -32,6 +32,9 @@ const AppDataSource = new DataSource({
 
   synchronize: false,
 
+  // gen_random_uuid() is built into PostgreSQL 13+, no extension needed.
+  uuidExtension: 'pgcrypto',
+
   logging: ['error', 'warn'],
 });
 

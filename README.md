@@ -63,7 +63,9 @@ Use an isolated database for database integration tests.
 
 ## Development status
 
-Foundation in progress. Verify SystemSetting and the initial migration before starting Authentication. Redis, workers, frontend and payment modules are planned, not required for the initial local setup.
+✅ **Foundation complete:** config + env validation, PostgreSQL + TypeORM migrations, global validation, exception filter, response envelope, Helmet, CORS, rate limiting, Swagger, first migration (`system_settings`).
+
+Next: **Module 1 — Authentication** (see [MODULES.md](MODULES.md)). Redis, workers, frontend and payment modules are planned, not required for the initial local setup.
 
 ## Project docs
 

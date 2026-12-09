@@ -21,6 +21,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
         database: config.getOrThrow<string>('database.database'),
         autoLoadEntities: true,
         synchronize: false,
+        uuidExtension: 'pgcrypto' as const,
         migrationsRun: false,
         logging: false,
       }),
