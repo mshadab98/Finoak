@@ -1,6 +1,6 @@
-import { Module } from '@nestjs/common';
+import { Module, ValidationPipe } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { createObserveModule } from '@nestjs/observe';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
@@ -9,6 +9,11 @@ import { AppService } from './app.service.js';
 
 import appConfig from './config/app.config.js';
 import databaseConfig from './config/database.config.js';
+
+import { validateEnv } from './config/env.validation.js';
+
+import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
+import { ResponseInterceptor } from './common/interceptors/response.interceptor.js';
 
 import { DatabaseModule } from './database/database.module.js';
 
@@ -20,6 +25,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       isGlobal: true,
       envFilePath: '.env',
       load: [appConfig, databaseConfig],
+      validate: validateEnv,
     }),
 
     ThrottlerModule.forRoot([
@@ -46,6 +52,24 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
+    },
+    {
+      // Rule 09: every request body/query/param is validated on the backend.
+      provide: APP_PIPE,
+      useValue: new ValidationPipe({
+        whitelist: true, // strip unknown fields
+        forbidNonWhitelisted: true, // reject requests with unknown fields
+        transform: true,
+        stopAtFirstError: false,
+      }),
+    },
+    {
+      provide: APP_FILTER,
+      useClass: HttpExceptionFilter,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: ResponseInterceptor,
     },
   ],
 })
