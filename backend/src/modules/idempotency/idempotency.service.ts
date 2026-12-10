@@ -1,4 +1,5 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, Logger } from '@nestjs/common';
+import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { createHash } from 'node:crypto';
 import { DataSource, type EntityManager } from 'typeorm';
@@ -26,6 +27,8 @@ const KEY_PATTERN = /^[A-Za-z0-9_-]{8,100}$/;
  */
 @Injectable()
 export class IdempotencyService {
+  private readonly logger = new Logger(IdempotencyService.name);
+
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
 
   /** Key का format जाँचो। */
@@ -81,6 +84,26 @@ export class IdempotencyService {
       throw new ConflictException('A request with this Idempotency-Key is still processing');
     }
     return { code: row.response_code, body: row.response_body };
+  }
+
+  /**
+   * Expire हो चुकी keys हटाओ (हर घंटे)। ये ledger नहीं है, इसलिए DELETE ठीक है।
+   * एक बार में 5000 तक — बड़ा lock नहीं।
+   */
+  @Cron(CronExpression.EVERY_HOUR, { name: 'idempotency-cleanup' })
+  async deleteExpired(): Promise<number> {
+    const deleted: unknown = await this.dataSource.query(
+      `DELETE FROM idempotency_keys
+        WHERE id IN (SELECT id FROM idempotency_keys WHERE expires_at < now() LIMIT 5000)`,
+    );
+    let count = 0;
+    if (Array.isArray(deleted) && deleted.length === 2 && typeof deleted[1] === 'number') {
+      count = deleted[1];
+    }
+    if (count > 0) {
+      this.logger.log(`Removed ${count} expired idempotency keys`);
+    }
+    return count;
   }
 
   /** Transaction के अंदर: key और उसका जवाब सहेजो। */

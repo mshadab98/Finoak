@@ -162,6 +162,10 @@ void main() {
         api.statement('00000000-0000-4000-8000-000000000000'),
         throwsA(isA<ApiError>().having((e) => e.statusCode, 'status', 404)),
       );
+      // नया user: history खाली, पर endpoint जुड़ा हुआ है
+      final MyTransactionPage history = await api.myTransactions();
+      expect(history.items, isEmpty);
+      expect(history.nextCursor, isNull);
 
       // ---- MFA ----
       await awayFromStepEdge();

@@ -301,4 +301,20 @@ class FinoakApi {
     );
     return StatementPage.fromJson(data as Map<String, dynamic>);
   }
+
+  /// मेरी transaction history (सब accounts), नई पहले।
+  Future<MyTransactionPage> myTransactions({
+    String? cursor,
+    int limit = 20,
+  }) async {
+    final Map<String, dynamic> query = {'limit': limit};
+    if (cursor != null) {
+      query['cursor'] = cursor;
+    }
+    final dynamic data = await client.get(
+      '/users/me/transactions',
+      query: query,
+    );
+    return MyTransactionPage.fromJson(data as Map<String, dynamic>);
+  }
 }

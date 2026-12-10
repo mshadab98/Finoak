@@ -4,7 +4,7 @@ import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets/common.dart';
-import '../money/transfer_success_screen.dart';
+import '../money/transactions_screen.dart';
 
 /// Bank statement: ऊपर balance, नीचे lines (नई पहले)। नीचे तक scroll करो तो और आती हैं।
 class StatementScreen extends StatefulWidget {
@@ -70,30 +70,8 @@ class _StatementScreenState extends State<StatementScreen> {
     }
   }
 
-  Future<void> _openReceipt(StatementLine line) async {
-    try {
-      final TxReceipt receipt = await AppScope.read(context).api
-          .receipt(line.transactionId);
-      if (!mounted) {
-        return;
-      }
-      showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder: (_) => FractionallySizedBox(
-          heightFactor: 0.92,
-          child: ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            child: TransferSuccessScreen(receipt: receipt),
-          ),
-        ),
-      );
-    } catch (error) {
-      if (mounted) {
-        showToast(context, messageOf(error), error: true);
-      }
-    }
+  Future<void> _openReceipt(StatementLine line) {
+    return openReceiptSheet(context, line.transactionId);
   }
 
   @override
@@ -245,6 +223,9 @@ class _LineTile extends StatelessWidget {
     }
     if (line.type == 'DEPOSIT') {
       icon = Icons.add_rounded;
+    }
+    if (line.type == 'REVERSAL') {
+      icon = Icons.undo_rounded;
     }
 
     String subtitle = '';

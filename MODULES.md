@@ -18,14 +18,15 @@ Status: ⬜ Not started · 🟡 In progress · ✅ Complete
 - ✅ Money Transfers (internal, TRANSFER_ENGINE flow)
 - ✅ Bank Statements (cursor pagination)
 
-## 3. Core Financial Engine
-- 🟡 Double-Entry Ledger (core posting + DB balance/append-only triggers built in Module 2)
-- 🟡 Transactions (DEPOSIT, TRANSFER types done)
-- 🟡 Idempotency (users/me money endpoints done)
-- ⬜ Reconciliation
-- ⬜ Settlements
+## 3. Core Financial Engine (✅ complete)
+- ✅ Double-Entry Ledger (append-only + balanced-journal DB triggers, reversal journals, admin ledger views, trial balance)
+- ✅ Transactions (DEPOSIT, TRANSFER, REVERSAL; customer history, admin list/detail, admin reversal with maker-checker)
+- ✅ Idempotency (money + reversal endpoints, hourly cleanup of expired keys)
+- ✅ Reconciliation (Ledger Health Monitor: daily 02:00 IST + on demand, mismatch records, alert via outbox)
+- ➡️ Settlements: moved to Module 4. A settlement needs merchants and payments, which Module 4 builds.
 
 ## 4. Payment Infrastructure
+- ⬜ Settlements (moved from Module 3)
 - ⬜ Payment Gateway & Checkout
 - ⬜ Payment Links & QR
 - ⬜ Refunds

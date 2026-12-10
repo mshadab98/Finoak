@@ -59,3 +59,13 @@ export class TransferDto {
   @Matches(NOTE_PATTERN, { message: 'note has characters that are not allowed' })
   note?: string;
 }
+
+/** Admin reversal: कारण ज़रूरी (audit के लिए; यही transaction का note बनता है)। */
+export class ReverseTransactionDto {
+  @ApiProperty({ example: 'Customer reported a wrong recipient', minLength: 5, maxLength: 140 })
+  @Transform(trimOrUndefined)
+  @IsString()
+  @Length(5, 140)
+  @Matches(/\S/)
+  reason: string;
+}

@@ -102,4 +102,55 @@ void main() {
     expect(page.lines.single.isCredit, isFalse);
     expect(page.nextCursor, isNull);
   });
+
+  test('MyTransaction: दिशा, नाम और पन्ना', () {
+    final MyTransactionPage page = MyTransactionPage.fromJson({
+      'nextCursor': 'abcdefghijkl',
+      'items': [
+        {
+          'id': 't1',
+          'type': 'REVERSAL',
+          'status': 'COMPLETED',
+          'direction': 'RECEIVED',
+          'amountMinor': '12345',
+          'currency': 'INR',
+          'counterparty': 'Ravi T. · XXXXXXXXXX1234',
+          'note': 'Wrong recipient',
+          'createdAt': '2026-12-10T10:00:00.000Z',
+        },
+        {
+          'id': 't2',
+          'type': 'TRANSFER',
+          'status': 'REVERSED',
+          'direction': 'SENT',
+          'amountMinor': '12345',
+          'currency': 'INR',
+          'counterparty': null,
+          'note': null,
+          'createdAt': null,
+        },
+        {
+          'id': 't3',
+          'type': 'DEPOSIT',
+          'status': 'COMPLETED',
+          'direction': 'DEPOSIT',
+          'amountMinor': '100000',
+          'currency': 'INR',
+          'counterparty': null,
+          'note': 'Add money (virtual)',
+          'createdAt': '2026-12-09T10:00:00.000Z',
+        },
+      ],
+    });
+    expect(page.nextCursor, 'abcdefghijkl');
+    expect(page.items[0].isIncoming, isTrue);
+    expect(page.items[0].title, 'Reversal · refund received');
+    expect(page.items[1].isIncoming, isFalse);
+    expect(page.items[1].title, 'Sent');
+    expect(page.items[1].status, 'REVERSED');
+    expect(page.items[2].isIncoming, isTrue);
+    expect(page.items[2].title, 'Added money (virtual)');
+    // पैसा string ही रहता है (कभी double नहीं)
+    expect(page.items[2].amountMinor, '100000');
+  });
 }

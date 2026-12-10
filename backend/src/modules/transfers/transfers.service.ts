@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   HttpException,
   Injectable,
   Logger,
@@ -15,7 +16,8 @@ import { maskHolderName } from '../beneficiaries/beneficiaries.service.js';
 import { IdempotencyService, type StoredResponse } from '../idempotency/idempotency.service.js';
 import { LedgerService } from '../ledger/ledger.service.js';
 import { OutboxService } from '../outbox/outbox.service.js';
-import type { DepositDto, TransferDto } from './dto/transfers.dto.js';
+import type { DepositDto, ReverseTransactionDto, TransferDto } from './dto/transfers.dto.js';
+import { type AdminTransactionView, loadAdminTransaction } from './transaction-view.js';
 import {
   DEPOSIT_MAX_PER_DAY,
   DEPOSIT_MAX_PER_TXN,
@@ -96,7 +98,7 @@ export class TransfersService {
   ): Promise<StoredResponse> {
     const amount = BigInt(body.amountMinor);
     const operation = `POST /users/me/accounts/${accountId}/deposits`;
-    return this.runIdempotent(userId, idempotencyKey, operation, body, async (manager) => {
+    return this.runIdempotent(`user:${userId}`, idempotencyKey, operation, body, async (manager) => {
       // [A] Ownership (दूसरे का account = 404)
       if (amount < MIN_AMOUNT || amount > DEPOSIT_MAX_PER_TXN) {
         throw new BadRequestException('Amount is outside the allowed range');
@@ -185,7 +187,7 @@ export class TransfersService {
       throw new BadRequestException('Cannot transfer to the same account');
     }
 
-    return this.runIdempotent(userId, idempotencyKey, 'POST /users/me/transfers', body, async (manager) => {
+    return this.runIdempotent(`user:${userId}`, idempotencyKey, 'POST /users/me/transfers', body, async (manager) => {
       if (amount < MIN_AMOUNT || amount > TRANSFER_MAX_PER_TXN) {
         throw new BadRequestException('Amount is outside the allowed range');
       }
@@ -295,6 +297,128 @@ export class TransfersService {
     });
   }
 
+  // ======================= Reversal (admin) =======================
+
+  /**
+   * किसी COMPLETED transfer को उल्टा करो (Rule 04: पुराना journal कभी नहीं बदलता,
+   * नया REVERSAL journal बनता है जिसकी lines उल्टी हैं)।
+   *  - सिर्फ TRANSFER; DEPOSIT (virtual पैसा) नहीं
+   *  - admin अपने ही account वाला transfer उल्टा नहीं कर सकता
+   *  - पाने वाले के पास पैसा कम हो तो 422 (balance minus नहीं होगा — DB CHECK भी रोकता है)
+   *  - दो बार reverse: transaction row lock + DB unique (reverses_transaction_id) से नामुमकिन
+   */
+  async reverse(
+    adminId: string,
+    transactionId: string,
+    body: ReverseTransactionDto,
+    idempotencyKey: string | undefined,
+  ): Promise<StoredResponse> {
+    const operation = `POST /admin/transactions/${transactionId}/reversals`;
+    return this.runIdempotent(`admin:${adminId}`, idempotencyKey, operation, body, async (manager) => {
+      // Original transaction को lock करो — एक साथ दो reversal नहीं
+      const originals: {
+        id: string;
+        type: string;
+        status: string;
+        amount: string;
+        currency: string;
+        from_account_id: string | null;
+        to_account_id: string;
+        journal_entry_id: string;
+      }[] = await manager.query(
+        `SELECT id, type, status, amount::text AS amount, currency, from_account_id, to_account_id,
+                journal_entry_id
+           FROM transactions WHERE id = $1 FOR UPDATE`,
+        [transactionId],
+      );
+      if (originals.length === 0) {
+        throw new NotFoundException('Transaction not found');
+      }
+      const original = originals[0];
+      if (original.type !== 'TRANSFER' || original.from_account_id === null) {
+        throw new UnprocessableEntityException('Only transfers can be reversed');
+      }
+      if (original.status === 'REVERSED') {
+        throw new ConflictException('This transaction is already reversed');
+      }
+      if (original.status !== 'COMPLETED') {
+        throw new UnprocessableEntityException('Only completed transactions can be reversed');
+      }
+
+      // Accounts lock (id क्रम में) — पैसा अब पाने वाले से वापस भेजने वाले को
+      const accounts = await lockAccounts(manager, [original.from_account_id, original.to_account_id]);
+      const originalSender = accounts.get(original.from_account_id);
+      const originalReceiver = accounts.get(original.to_account_id);
+      if (originalSender === undefined || originalReceiver === undefined) {
+        throw new NotFoundException('Account not found');
+      }
+      // Maker-checker: अपना ही transfer उल्टा नहीं
+      if (originalSender.user_id === adminId || originalReceiver.user_id === adminId) {
+        throw new ForbiddenException('You cannot reverse a transaction on your own account');
+      }
+      if (originalSender.status === 'CLOSED' || originalReceiver.status === 'CLOSED') {
+        throw new UnprocessableEntityException('A closed account cannot take part in a reversal');
+      }
+
+      const amount = BigInt(original.amount);
+      const ledgers = await lockLedgers(manager, [
+        originalSender.ledger_account_id,
+        originalReceiver.ledger_account_id,
+      ]);
+      const receiverLedger = ledgers.get(originalReceiver.ledger_account_id);
+      if (receiverLedger === undefined || BigInt(receiverLedger.balance) < amount) {
+        throw new UnprocessableEntityException(
+          'The receiving account no longer has enough balance to reverse this transfer',
+        );
+      }
+
+      // उल्टा journal: पाने वाले का DEBIT, भेजने वाले का CREDIT
+      const reversalId = randomUUID();
+      const posted = await this.ledger.post(manager, {
+        type: 'REVERSAL',
+        reversesEntryId: original.journal_entry_id,
+        referenceType: 'transaction',
+        referenceId: reversalId,
+        description: 'Transfer reversal',
+        createdBy: adminId,
+        currency: original.currency,
+        lines: [
+          { ledgerAccountId: originalReceiver.ledger_account_id, direction: 'DEBIT', amount: amount },
+          { ledgerAccountId: originalSender.ledger_account_id, direction: 'CREDIT', amount: amount },
+        ],
+      });
+
+      await insertTransaction(manager, {
+        id: reversalId,
+        type: 'REVERSAL',
+        amount: amount,
+        currency: original.currency,
+        fromAccountId: original.to_account_id,
+        toAccountId: original.from_account_id,
+        journalEntryId: posted.journalEntryId,
+        initiatedBy: adminId,
+        note: body.reason,
+        reversesTransactionId: original.id,
+      });
+
+      // transactions business table है (ledger नहीं) — status बदलना ठीक है
+      await manager.query(
+        `UPDATE transactions SET status = 'REVERSED', updated_at = now()
+          WHERE id = $1 AND status = 'COMPLETED'`,
+        [original.id],
+      );
+
+      await this.outbox.write(manager, 'transaction', reversalId, 'TransactionReversed', {
+        transactionId: reversalId,
+        reversesTransactionId: original.id,
+        amountMinor: amount.toString(),
+        currency: original.currency,
+      });
+
+      return loadAdminTransaction(manager, reversalId);
+    });
+  }
+
   // ======================= Receipt =======================
 
   /** एक transaction की receipt — सिर्फ भेजने/पाने वाले को (वरना 404)। */
@@ -315,18 +439,17 @@ export class TransfersService {
    *  3. एक साथ दो requests: दूसरी को unique violation → पहली का जवाब
    */
   private async runIdempotent(
-    userId: string,
+    scope: string,
     idempotencyKey: string | undefined,
     operation: string,
     body: object,
-    work: (manager: EntityManager) => Promise<Receipt | null>,
+    work: (manager: EntityManager) => Promise<Receipt | AdminTransactionView | null>,
   ): Promise<StoredResponse> {
     if (idempotencyKey === undefined || !this.idempotency.isValidKey(idempotencyKey)) {
       throw new BadRequestException(
         'Idempotency-Key header is required (8-100 letters, digits, - or _)',
       );
     }
-    const scope = `user:${userId}`;
     const requestHash = this.idempotency.hashRequest(operation, body);
 
     const earlier = await this.idempotency.find(scope, idempotencyKey, requestHash);
@@ -340,17 +463,17 @@ export class TransfersService {
         await manager.query(`SET LOCAL lock_timeout = '5s'`);
         await manager.query(`SET LOCAL statement_timeout = '15s'`);
 
-        const receipt = await work(manager);
-        if (receipt === null) {
-          throw new Error('Receipt missing after posting');
+        const result = await work(manager);
+        if (result === null) {
+          throw new Error('Result missing after posting');
         }
-        const stored: StoredResponse = { code: 201, body: receipt };
+        const stored: StoredResponse = { code: 201, body: result };
         await this.idempotency.saveInTransaction(manager, scope, idempotencyKey, requestHash, stored);
         return stored;
       });
-      const receiptBody = response.body as Receipt;
+      const resultBody = response.body as { id: string; type: string };
       // Rule 12: सिर्फ id और type — कोई number/नाम नहीं
-      this.logger.log(`Transaction ${receiptBody.id} completed (${receiptBody.type})`);
+      this.logger.log(`Transaction ${resultBody.id} completed (${resultBody.type})`);
       return response;
     } catch (error) {
       if (error instanceof HttpException) {
@@ -432,14 +555,19 @@ interface NewTransaction {
   journalEntryId: string;
   initiatedBy: string;
   note: string | null;
+  reversesTransactionId?: string;
 }
 
 async function insertTransaction(manager: EntityManager, tx: NewTransaction): Promise<void> {
+  let reversesTransactionId: string | null = null;
+  if (tx.reversesTransactionId !== undefined) {
+    reversesTransactionId = tx.reversesTransactionId;
+  }
   await manager.query(
     `INSERT INTO transactions
        (id, type, status, amount, currency, from_account_id, to_account_id,
-        journal_entry_id, initiated_by, note)
-     VALUES ($1, $2, 'COMPLETED', $3, $4, $5, $6, $7, $8, $9)`,
+        journal_entry_id, initiated_by, note, reverses_transaction_id)
+     VALUES ($1, $2, 'COMPLETED', $3, $4, $5, $6, $7, $8, $9, $10)`,
     [
       tx.id,
       tx.type,
@@ -450,6 +578,7 @@ async function insertTransaction(manager: EntityManager, tx: NewTransaction): Pr
       tx.journalEntryId,
       tx.initiatedBy,
       tx.note,
+      reversesTransactionId,
     ],
   );
 }

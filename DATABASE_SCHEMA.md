@@ -64,7 +64,7 @@ PostgreSQL. **Design only.** Each table is created through a migration (Rule 11)
 | `ledger_accounts` ✅ (foundation: table + balance CHECK; entries in Module 3) | code, name, **type (ASSET/LIABILITY/REVENUE/EXPENSE/EQUITY)**, currency, **balance BIGINT** (cached), **CHECK (balance >= 0)** for customer accounts, version. System accounts: platform fee revenue, settlement clearing, suspense. |
 | `journal_entries` 🔒 ✅ | type (TRANSFER/PAYMENT/REFUND/SETTLEMENT/REVERSAL/ADJUSTMENT), reference_type, reference_id, **reverses_entry_id**, description, created_by, created_at |
 | `ledger_entries` 🔒 ✅ | journal_entry_id, ledger_account_id, **direction (DEBIT/CREDIT)**, **amount BIGINT CHECK (> 0)**, currency, balance_after, created_at |
-| `transactions` ✅ | Business-level record of a money movement: type, status, amount, currency, from_account_id, to_account_id, journal_entry_id, initiated_by, failure_reason |
+| `transactions` ✅ | Business-level record of a money movement: type (DEPOSIT/TRANSFER/REVERSAL), status (COMPLETED/FAILED/REVERSED), **reverses_transaction_id (unique: a transaction can be reversed only once)**, amount, currency, from_account_id, to_account_id, journal_entry_id, initiated_by, failure_reason |
 | `idempotency_keys` ✅ | **scope** (user_id or api_key_id), key, request_hash, status (PROCESSING/COMPLETED), response_code, response_body, locked_until, expires_at. **Unique on (scope, key).** |
 
 **Balance check:** a deferred constraint trigger checks that, for each journal, `SUM(debit) = SUM(credit)` at commit time (Rule 05).
@@ -98,7 +98,7 @@ PostgreSQL. **Design only.** Each table is created through a migration (Rule 11)
 |---|---|
 | `settlements` | merchant_id, period_start, period_end, gross, fees, refunds, **net**, status, journal_entry_id |
 | `settlement_items` | settlement_id, payment_id or refund_id, amount. Each item is unique, so a payment can never be settled twice. |
-| `reconciliation_records` | run_date, ledger_account_id, expected_balance, actual_balance, difference, status (MATCHED/MISMATCH), resolved_by. A daily job checks that the cached balance equals the sum of ledger entries. |
+| `reconciliation_records` ✅ (plus `reconciliation_runs` for each run's summary; a record is stored only for a mismatch) | run_date, ledger_account_id, expected_balance, actual_balance, difference, status (MATCHED/MISMATCH), resolved_by. A daily job checks that the cached balance equals the sum of ledger entries. |
 
 ## 9. Security & Risk
 | Table | Key columns / notes |

@@ -27,6 +27,14 @@ class TransferSuccessScreen extends StatelessWidget {
     if (isDeposit) {
       title = 'Money Added!';
       line = '$amount (virtual) added to your account ${receipt.to.lastFour}';
+    } else if (receipt.type == 'REVERSAL') {
+      title = 'Transfer Reversed';
+      line =
+          '$amount was returned to ${receipt.to.holderName} (${receipt.to.lastFour})';
+    } else if (receipt.direction == 'RECEIVED' && receipt.from != null) {
+      title = 'Money Received';
+      line =
+          '$amount received from ${receipt.from!.holderName} (${receipt.from!.lastFour})';
     }
 
     String when = '';

@@ -542,3 +542,88 @@ class StatementPage {
     );
   }
 }
+
+/// मेरी history की एक line (सब accounts मिलाकर)।
+class MyTransaction {
+  final String id;
+  final String type;
+  final String status;
+
+  /// DEPOSIT / SENT / RECEIVED / SELF
+  final String direction;
+  final String amountMinor;
+  final String currency;
+  final String? counterparty;
+  final String? note;
+  final DateTime? createdAt;
+
+  MyTransaction({
+    required this.id,
+    required this.type,
+    required this.status,
+    required this.direction,
+    required this.amountMinor,
+    required this.currency,
+    required this.counterparty,
+    required this.note,
+    required this.createdAt,
+  });
+
+  factory MyTransaction.fromJson(Map<String, dynamic> json) {
+    return MyTransaction(
+      id: json['id'] as String,
+      type: json['type'] as String,
+      status: json['status'] as String,
+      direction: json['direction'] as String,
+      amountMinor: json['amountMinor'] as String,
+      currency: json['currency'] as String,
+      counterparty: json['counterparty'] as String?,
+      note: json['note'] as String?,
+      createdAt: parseDate(json['createdAt']),
+    );
+  }
+
+  /// पैसा आया? (Add Money या किसी से मिला)
+  bool get isIncoming {
+    return direction == 'DEPOSIT' || direction == 'RECEIVED';
+  }
+
+  /// List में दिखने वाला नाम।
+  String get title {
+    if (type == 'DEPOSIT') {
+      return 'Added money (virtual)';
+    }
+    if (type == 'REVERSAL') {
+      if (direction == 'RECEIVED') {
+        return 'Reversal · refund received';
+      }
+      return 'Reversal · money returned';
+    }
+    if (direction == 'SELF') {
+      return 'Between my accounts';
+    }
+    if (direction == 'SENT') {
+      return 'Sent';
+    }
+    return 'Received';
+  }
+}
+
+/// History का एक पन्ना।
+class MyTransactionPage {
+  final List<MyTransaction> items;
+  final String? nextCursor;
+
+  MyTransactionPage({required this.items, required this.nextCursor});
+
+  factory MyTransactionPage.fromJson(Map<String, dynamic> json) {
+    final List<MyTransaction> items = [];
+    for (final dynamic item in json['items'] as List<dynamic>) {
+      items.add(MyTransaction.fromJson(item as Map<String, dynamic>));
+    }
+    return MyTransactionPage(
+      items: items,
+      nextCursor: json['nextCursor'] as String?,
+    );
+  }
+}

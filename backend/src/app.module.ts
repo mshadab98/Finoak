@@ -4,6 +4,7 @@ import { AuthenticationModule, type Duration } from '@nestjs/authentication';
 import { AuthorizationModule } from '@nestjs/authorization';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { createObserveModule } from '@nestjs/observe';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
 import { AppController } from './app.controller.js';
@@ -23,6 +24,8 @@ import { DatabaseModule } from './database/database.module.js';
 import { AccountsModule } from './modules/accounts/accounts.module.js';
 import { BeneficiariesModule } from './modules/beneficiaries/beneficiaries.module.js';
 import { StatementsModule } from './modules/statements/statements.module.js';
+import { ReconciliationModule } from './modules/reconciliation/reconciliation.module.js';
+import { TransactionsModule } from './modules/transactions/transactions.module.js';
 import { TransfersModule } from './modules/transfers/transfers.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
@@ -56,6 +59,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     }),
 
     DatabaseModule,
+    // Background jobs (reconciliation रोज़, idempotency cleanup हर घंटे)
+    ScheduleModule.forRoot(),
 
     // Global guard: every route needs a valid access token unless @Public().
     AuthenticationModule.forRootAsync({
@@ -96,6 +101,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     BeneficiariesModule,
     TransfersModule,
     StatementsModule,
+    TransactionsModule,
+    ReconciliationModule,
   ],
 
   controllers: [AppController],

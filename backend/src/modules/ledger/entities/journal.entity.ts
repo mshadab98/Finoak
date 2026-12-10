@@ -17,6 +17,10 @@ import { LedgerAccount } from './ledger-account.entity.js';
  */
 @Entity('journal_entries')
 @Index('ix_journal_entries_reference', ['referenceType', 'referenceId'])
+@Index('uq_journal_entries_reverses', ['reversesEntryId'], {
+  unique: true,
+  where: 'reverses_entry_id IS NOT NULL',
+})
 @Check(
   'chk_journal_entries_type',
   `type IN ('DEPOSIT', 'TRANSFER', 'PAYMENT', 'REFUND', 'SETTLEMENT', 'REVERSAL', 'ADJUSTMENT')`,

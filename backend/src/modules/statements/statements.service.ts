@@ -3,6 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { maskAccountNumber } from '../accounts/account-rules.js';
 import { maskHolderName } from '../beneficiaries/beneficiaries.service.js';
+import { decodeCursor, encodeCursor } from '../../common/utils/cursor.js';
 import type { StatementQueryDto } from './dto/statements.dto.js';
 
 /** Statement की एक line — मेरे account के नज़रिए से। */
@@ -148,13 +149,20 @@ export class StatementsService {
 function toLine(row: LineRow, accountId: string): StatementLine {
   let description = 'Transfer';
   let counterparty: string | null = null;
+  const isReversal = row.type === 'REVERSAL';
   if (row.type === 'DEPOSIT') {
     description = 'Added money (virtual)';
   } else if (row.from_account_id === accountId) {
     description = 'Sent';
+    if (isReversal) {
+      description = 'Reversal (money returned)';
+    }
     counterparty = maskHolderName(row.to_name) + ' · ' + maskAccountNumber(row.to_number);
   } else {
     description = 'Received';
+    if (isReversal) {
+      description = 'Reversal (refund received)';
+    }
     if (row.from_name !== null && row.from_number !== null) {
       counterparty = maskHolderName(row.from_name) + ' · ' + maskAccountNumber(row.from_number);
     }
@@ -173,17 +181,5 @@ function toLine(row: LineRow, accountId: string): StatementLine {
   };
 }
 
-/** Cursor = base64url("time|id")। */
-export function encodeCursor(time: string, id: string): string {
-  return Buffer.from(time + '|' + id, 'utf8').toString('base64url');
-}
-
-export function decodeCursor(cursor: string): { time: string; id: string } {
-  const text = Buffer.from(cursor, 'base64url').toString('utf8');
-  const parts = text.split('|');
-  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-  if (parts.length !== 2 || Number.isNaN(Date.parse(parts[0])) || !uuidPattern.test(parts[1])) {
-    throw new BadRequestException('Invalid cursor');
-  }
-  return { time: parts[0], id: parts[1] };
-}
+// Cursor helpers अब common में हैं; पुराने imports के लिए यहाँ से भी मिलते हैं।
+export { decodeCursor, encodeCursor };

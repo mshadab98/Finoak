@@ -19,6 +19,10 @@ export enum PermissionCode {
   KycReview = 'kyc:review',
   AccountsRead = 'accounts:read',
   AccountsManage = 'accounts:manage',
+  LedgerRead = 'ledger:read',
+  TransactionsRead = 'transactions:read',
+  TransactionsReverse = 'transactions:reverse',
+  ReconciliationManage = 'reconciliation:manage',
 }
 
 /** ये roles सिर्फ SUPER_ADMIN दे या हटा सकता है। */

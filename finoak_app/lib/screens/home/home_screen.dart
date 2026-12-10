@@ -13,6 +13,7 @@ import '../kyc/kyc_screen.dart';
 import '../money/add_money_screen.dart';
 import '../money/beneficiaries_screen.dart';
 import '../money/send_money_screen.dart';
+import '../money/transactions_screen.dart';
 import 'security_ring.dart';
 
 /// Home: नमस्ते, कुल balance वाला navy card, जल्दी वाले buttons,
@@ -35,6 +36,7 @@ class _HomeScreenState extends State<HomeScreen> {
   KycOverview? _kyc;
   MfaStatus? _mfa;
   List<BankAccount> _accounts = [];
+  List<MyTransaction> _recent = [];
   String? _error;
   bool _loading = true;
   bool _hideBalance = false;
@@ -56,6 +58,7 @@ class _HomeScreenState extends State<HomeScreen> {
         app.api.kyc(),
         app.api.mfaStatus(),
         app.api.accounts(),
+        app.api.myTransactions(limit: 5),
       ]);
       if (!mounted) {
         return;
@@ -64,6 +67,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _kyc = results[0] as KycOverview;
         _mfa = results[1] as MfaStatus;
         _accounts = results[2] as List<BankAccount>;
+        _recent = (results[3] as MyTransactionPage).items;
         _loading = false;
       });
     } catch (error) {
@@ -235,6 +239,19 @@ class _HomeScreenState extends State<HomeScreen> {
       );
       sections.add(_accountsCard());
       sections.add(const SizedBox(height: 24));
+
+      // ---------- हाल की transactions ----------
+      if (_recent.isNotEmpty) {
+        sections.add(
+          _SectionHeader(
+            title: 'Recent Activity',
+            action: 'See All',
+            onAction: () => _push(const TransactionsScreen()),
+          ),
+        );
+        sections.add(TransactionList(items: _recent));
+        sections.add(const SizedBox(height: 24));
+      }
 
       // ---------- KYC + security ----------
       sections.add(const _SectionHeader(title: 'Your Profile'));

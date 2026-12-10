@@ -11,7 +11,9 @@ export interface PostingLine {
 
 /** एक पूरा journal। */
 export interface JournalPosting {
-  type: 'DEPOSIT' | 'TRANSFER';
+  type: 'DEPOSIT' | 'TRANSFER' | 'REVERSAL';
+  /** REVERSAL हो तो किस journal को उल्टा कर रहे हैं। */
+  reversesEntryId?: string;
   referenceType: string;
   referenceId: string;
   description: string;
@@ -42,9 +44,17 @@ export class LedgerService {
     checkBalanced(posting.lines);
 
     const journalEntryId = randomUUID();
+    let reversesEntryId: string | null = null;
+    if (posting.reversesEntryId !== undefined) {
+      reversesEntryId = posting.reversesEntryId;
+    }
+    if (posting.type === 'REVERSAL' && reversesEntryId === null) {
+      throw new Error('A reversal journal must name the journal it reverses');
+    }
     await manager.query(
-      `INSERT INTO journal_entries (id, type, reference_type, reference_id, description, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
+      `INSERT INTO journal_entries
+         (id, type, reference_type, reference_id, description, created_by, reverses_entry_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
       [
         journalEntryId,
         posting.type,
@@ -52,6 +62,7 @@ export class LedgerService {
         posting.referenceId,
         posting.description,
         posting.createdBy,
+        reversesEntryId,
       ],
     );
 
