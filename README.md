@@ -83,6 +83,10 @@ npm run admin:grant-super -- you@example.com
 
 🎉 **Module 1 (Identity & Access) is complete.**
 
+## Mobile app (Flutter)
+
+[`ledgoryx_app/`](ledgoryx_app/) is the Flutter app for customers. It covers sign-in with two-step codes, identity (KYC) filing, security settings, signed-in devices and profile. It talks to every customer API built so far. See [ledgoryx_app/README.md](ledgoryx_app/README.md) for how to run it and for the security notes.
+
 Next: **Module 2 — Bank Accounts** (see [MODULES.md](MODULES.md)). Redis, workers, frontend and payment modules are planned, not required for the initial local setup.
 
 ## Project docs
