@@ -140,7 +140,7 @@ class _MfaChallengeScreenState extends State<MfaChallengeScreen> {
             _useRecovery
                 ? 'Use authenticator app instead'
                 : 'Lost your phone? Use a recovery code',
-            style: Lx.text(14, weight: FontWeight.w600, color: Lx.green),
+            style: Lx.text(14, weight: FontWeight.w600, color: Lx.blue),
           ),
         ),
       ),
@@ -148,7 +148,8 @@ class _MfaChallengeScreenState extends State<MfaChallengeScreen> {
 
     return AuthScaffold(
       eyebrow: 'Two-step check',
-      title: 'One more\nseal',
+      title: 'Verify It\'s You',
+      heroIcon: Icons.shield_outlined,
       subtitle: _useRecovery
           ? 'Each recovery code works exactly once. You saved them when you turned on two-step.'
           : 'Open your authenticator app and enter the 6-digit code for Finoak.',

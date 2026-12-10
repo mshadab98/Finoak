@@ -39,30 +39,45 @@ class _LxButtonState extends State<LxButton> {
 
   @override
   Widget build(BuildContext context) {
-    Color background = Lx.ink;
-    Color foreground = Lx.paper;
+    // ink = मुख्य नीला gradient वाला button
+    Gradient? gradient = Lx.brandGradient;
+    Color background = Lx.blue;
+    Color foreground = Colors.white;
     BorderSide border = BorderSide.none;
+    List<BoxShadow> shadow = [
+      BoxShadow(
+        color: Lx.blue.withValues(alpha: 0.28),
+        blurRadius: 18,
+        offset: const Offset(0, 8),
+      ),
+    ];
 
+    if (widget.style != LxButtonStyle.ink) {
+      gradient = null;
+      shadow = [];
+    }
     if (widget.style == LxButtonStyle.outline) {
-      background = Colors.transparent;
+      background = Lx.card;
       foreground = Lx.ink;
-      border = const BorderSide(color: Lx.ink, width: 1.2);
+      border = const BorderSide(color: Lx.line, width: 1.2);
     } else if (widget.style == LxButtonStyle.ghost) {
       background = Colors.transparent;
-      foreground = Lx.ink;
+      foreground = Lx.blue;
     } else if (widget.style == LxButtonStyle.ghostOnDark) {
       background = Colors.transparent;
-      foreground = Lx.paper;
+      foreground = Colors.white;
     } else if (widget.style == LxButtonStyle.danger) {
       background = Lx.dangerSoft;
       foreground = Lx.danger;
     }
 
     if (widget.onPressed == null) {
-      foreground = foreground.withValues(alpha: 0.45);
+      foreground = foreground.withValues(alpha: 0.5);
       if (widget.style == LxButtonStyle.ink) {
-        background = Lx.ink.withValues(alpha: 0.35);
-        foreground = Lx.paper.withValues(alpha: 0.8);
+        gradient = null;
+        shadow = [];
+        background = Lx.blue.withValues(alpha: 0.35);
+        foreground = Colors.white.withValues(alpha: 0.9);
       }
     }
 
@@ -82,7 +97,7 @@ class _LxButtonState extends State<LxButton> {
       children.add(
         Text(
           widget.label,
-          style: Lx.text(15, weight: FontWeight.w600, color: foreground),
+          style: Lx.text(16, weight: FontWeight.w700, color: foreground),
         ),
       );
       content = Row(
@@ -127,7 +142,9 @@ class _LxButtonState extends State<LxButton> {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: background,
-              borderRadius: BorderRadius.circular(Lx.radius),
+              gradient: gradient,
+              boxShadow: shadow,
+              borderRadius: BorderRadius.circular(100),
               border: Border.fromBorderSide(border),
             ),
             child: AnimatedSwitcher(duration: Lx.quick, child: content),

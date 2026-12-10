@@ -82,25 +82,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget build(BuildContext context) {
     final List<Widget> children = [
       LxField(
-        label: 'Full name',
+        label: 'Full Name',
         controller: _name,
-        hint: 'Asha Verma',
+        icon: Icons.person_outline,
         capitalization: TextCapitalization.words,
         autofill: const [AutofillHints.name],
         error: _nameError,
       ),
-      const SizedBox(height: 18),
+      const SizedBox(height: 14),
       LxField(
-        label: 'Email',
+        label: 'Email Address',
         controller: _email,
-        hint: 'you@example.com',
+        icon: Icons.mail_outline,
         keyboard: TextInputType.emailAddress,
         autofill: const [AutofillHints.email],
         error: _emailError,
       ),
-      const SizedBox(height: 18),
+      const SizedBox(height: 14),
       LxField(
-        label: 'Password',
+        label: 'Create Password',
+        icon: Icons.lock_outline,
         controller: _password,
         obscure: true,
         action: TextInputAction.done,
@@ -119,12 +120,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
     children.add(const SizedBox(height: 28));
     children.add(
-      LxButton(label: 'Open my account', loading: _loading, onPressed: _submit),
+      LxButton(label: 'Create Account', loading: _loading, onPressed: _submit),
     );
     children.add(const SizedBox(height: 14));
     children.add(
       Text(
         'Finoak is a sandbox: balances are virtual and KYC accepts dummy documents only.',
+        textAlign: TextAlign.center,
         style: Lx.text(12.5, color: Lx.muted, height: 1.5),
       ),
     );
@@ -132,7 +134,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return AutofillGroup(
       child: AuthScaffold(
         eyebrow: 'New account',
-        title: 'Open a fresh\nledger',
+        title: 'Create Your Account',
+        subtitle: 'Open your Finoak digital banking account in a few steps.',
         bottom: TextButton(
           onPressed: () {
             Navigator.of(context).pushReplacement(
@@ -141,12 +144,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
           },
           child: Text.rich(
             TextSpan(
-              text: 'Already have one?  ',
+              text: 'Already have an account?  ',
               style: Lx.text(14, color: Lx.muted),
               children: [
                 TextSpan(
-                  text: 'Sign in',
-                  style: Lx.text(14, weight: FontWeight.w700),
+                  text: 'Sign In',
+                  style: Lx.text(14, weight: FontWeight.w700, color: Lx.blue),
                 ),
               ],
             ),
@@ -190,7 +193,7 @@ class PasswordChecklist extends StatelessWidget {
                   scale: rule.passed ? 1 : 0,
                   duration: Lx.quick,
                   curve: Curves.easeOutBack,
-                  child: const Icon(Icons.check, size: 11, color: Lx.paper),
+                  child: const Icon(Icons.check, size: 11, color: Colors.white),
                 ),
               ),
               const SizedBox(width: 10),

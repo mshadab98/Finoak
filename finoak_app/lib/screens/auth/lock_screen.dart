@@ -58,7 +58,7 @@ class _LockScreenState extends State<LockScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Your ledger is locked',
+                  'Finoak is locked',
                   style: Lx.text(15, color: Lx.paper.withValues(alpha: 0.6)),
                 ),
                 const Spacer(),

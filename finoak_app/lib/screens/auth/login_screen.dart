@@ -90,16 +90,17 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     children.addAll([
       LxField(
-        label: 'Email',
+        label: 'Email Address',
         controller: _email,
-        hint: 'you@example.com',
+        icon: Icons.mail_outline,
         keyboard: TextInputType.emailAddress,
         autofill: const [AutofillHints.email],
         error: _emailError,
       ),
-      const SizedBox(height: 18),
+      const SizedBox(height: 14),
       LxField(
         label: 'Password',
+        icon: Icons.lock_outline,
         controller: _password,
         obscure: true,
         action: TextInputAction.done,
@@ -114,13 +115,15 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     children.add(const SizedBox(height: 28));
     children.add(
-      LxButton(label: 'Sign in', loading: _loading, onPressed: _submit),
+      LxButton(label: 'Sign In', loading: _loading, onPressed: _submit),
     );
 
     return AutofillGroup(
       child: AuthScaffold(
         eyebrow: 'Welcome back',
-        title: 'Sign in to\nyour ledger',
+        title: 'Welcome Back 👋',
+        subtitle: 'Sign in to your account',
+        dark: true,
         bottom: TextButton(
           onPressed: () {
             Navigator.of(context).pushReplacement(
@@ -129,12 +132,16 @@ class _LoginScreenState extends State<LoginScreen> {
           },
           child: Text.rich(
             TextSpan(
-              text: 'New here?  ',
-              style: Lx.text(14, color: Lx.muted),
+              text: "Don't have an account?  ",
+              style: Lx.text(14, color: Colors.white.withValues(alpha: 0.7)),
               children: [
                 TextSpan(
-                  text: 'Open an account',
-                  style: Lx.text(14, weight: FontWeight.w700),
+                  text: 'Sign Up',
+                  style: Lx.text(
+                    14,
+                    weight: FontWeight.w700,
+                    color: const Color(0xFF6FB2FF),
+                  ),
                 ),
               ],
             ),

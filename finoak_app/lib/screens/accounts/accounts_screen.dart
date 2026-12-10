@@ -8,10 +8,10 @@ import '../../ui/theme.dart';
 import '../../ui/widgets/common.dart';
 import '../../ui/widgets/lx_button.dart';
 import '../../ui/widgets/stamp.dart';
-import '../../ui/widgets/ticket_card.dart';
 import '../kyc/kyc_screen.dart';
 
-/// मेरे bank accounts: हर account एक रसीद जैसा card, और नया खोलने के buttons।
+/// My Accounts: ऊपर filter (All / Wallet / Savings), accounts की list,
+/// और नीचे "Open New Account"।
 class AccountsScreen extends StatefulWidget {
   const AccountsScreen({super.key});
 
@@ -24,6 +24,9 @@ class _AccountsScreenState extends State<AccountsScreen> {
   String _kycLevel = 'NONE';
   String? _error;
   String? _opening;
+
+  /// null = सब; वरना AccountType.wallet / savings।
+  String? _filter;
 
   @override
   void initState() {
@@ -60,7 +63,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
         return;
       }
       HapticFeedback.mediumImpact();
-      showToast(context, '${_typeName(type)} opened');
+      showToast(context, '${accountTypeName(type)} opened');
       await _load();
     } catch (error) {
       if (mounted) {
@@ -82,11 +85,65 @@ class _AccountsScreenState extends State<AccountsScreen> {
   void _showDetail(BankAccount account) {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: Lx.paper,
+      backgroundColor: Lx.card,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (_) => _AccountDetailSheet(accountId: account.id),
+    );
+  }
+
+  /// "Open New Account" sheet: कौन सा account खोलना है।
+  void _showOpenSheet() {
+    final List<BankAccount> accounts = _accounts ?? [];
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Lx.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        final List<Widget> options = [];
+        for (final String type in [AccountType.wallet, AccountType.savings]) {
+          options.add(
+            _OpenOption(
+              type: type,
+              alreadyOpen: _hasOpen(accounts, type),
+              allowed: kycAllowsAccount(type, _kycLevel),
+              onOpen: () {
+                Navigator.of(sheetContext).pop();
+                _open(type);
+              },
+              onKyc: () {
+                Navigator.of(sheetContext).pop();
+                _openKyc();
+              },
+            ),
+          );
+        }
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Open New Account',
+                  style: Lx.text(19, weight: FontWeight.w800),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Virtual money only. One account of each type.',
+                  style: Lx.text(13.5, color: Lx.muted),
+                ),
+                const SizedBox(height: 16),
+                ...options,
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -99,12 +156,12 @@ class _AccountsScreenState extends State<AccountsScreen> {
       );
     } else if (_accounts == null) {
       body = const Padding(
-        padding: EdgeInsets.all(22),
+        padding: EdgeInsets.all(20),
         child: Column(
           children: [
-            Shimmer(height: 180, radius: 18),
+            Shimmer(height: 44, radius: 22),
             SizedBox(height: 16),
-            Shimmer(height: 180, radius: 18),
+            Shimmer(height: 220, radius: 18),
           ],
         ),
       );
@@ -112,82 +169,99 @@ class _AccountsScreenState extends State<AccountsScreen> {
       body = _content(_accounts!);
     }
 
+    Widget? bottom;
+    if (_accounts != null) {
+      bottom = SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 84),
+          child: LxButton(
+            label: 'Open New Account',
+            icon: Icons.add,
+            style: LxButtonStyle.outline,
+            loading: _opening != null,
+            onPressed: _opening == null ? _showOpenSheet : null,
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Accounts')),
-      body: RefreshIndicator(color: Lx.ink, onRefresh: _load, child: body),
+      appBar: AppBar(title: const Text('My Accounts')),
+      body: RefreshIndicator(color: Lx.blue, onRefresh: _load, child: body),
+      bottomNavigationBar: bottom,
     );
   }
 
   Widget _content(List<BankAccount> accounts) {
-    final List<Widget> children = [];
+    // ---------- Filter ----------
+    int walletCount = 0;
+    int savingsCount = 0;
+    for (final BankAccount account in accounts) {
+      if (account.type == AccountType.wallet) {
+        walletCount = walletCount + 1;
+      } else if (account.type == AccountType.savings) {
+        savingsCount = savingsCount + 1;
+      }
+    }
+    final Widget filters = _FilterBar(
+      selected: _filter,
+      allCount: accounts.length,
+      walletCount: walletCount,
+      savingsCount: savingsCount,
+      onChanged: (value) {
+        HapticFeedback.selectionClick();
+        setState(() => _filter = value);
+      },
+    );
 
-    if (accounts.isEmpty) {
+    final List<BankAccount> shown = [];
+    for (final BankAccount account in accounts) {
+      if (_filter == null || account.type == _filter) {
+        shown.add(account);
+      }
+    }
+
+    final List<Widget> children = [filters, const SizedBox(height: 16)];
+
+    if (shown.isEmpty) {
       children.add(
         LxCard(
           child: Column(
             children: [
               const Icon(
                 Icons.account_balance_outlined,
-                size: 34,
-                color: Lx.muted,
+                size: 36,
+                color: Lx.blue,
               ),
               const SizedBox(height: 10),
-              Text('No accounts yet', style: Lx.display(24)),
+              Text(
+                'No accounts yet',
+                style: Lx.text(17, weight: FontWeight.w800),
+              ),
               const SizedBox(height: 6),
               Text(
                 'Open a wallet or a savings account with virtual money.',
                 textAlign: TextAlign.center,
-                style: Lx.text(14, color: Lx.muted),
+                style: Lx.text(13.5, color: Lx.muted),
               ),
             ],
           ),
         ),
       );
-    }
-
-    for (final BankAccount account in accounts) {
-      children.add(
-        Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: GestureDetector(
-            onTap: () => _showDetail(account),
-            child: _AccountCard(account: account),
-          ),
-        ),
-      );
-    }
-
-    // ---------- नया account ----------
-    final List<String> canOpen = [];
-    for (final String type in [AccountType.wallet, AccountType.savings]) {
-      if (!_hasOpen(accounts, type)) {
-        canOpen.add(type);
-      }
-    }
-    if (canOpen.isNotEmpty) {
-      children.add(const SizedBox(height: 10));
-      children.add(const SectionLabel('Open an account'));
-    }
-    for (final String type in canOpen) {
-      final bool allowed = kycAllowsAccount(type, _kycLevel);
-      String needs = 'Needs basic KYC';
-      if (type == AccountType.savings) {
-        needs = 'Needs full KYC';
+    } else {
+      final List<Widget> rows = [];
+      for (final BankAccount account in shown) {
+        if (rows.isNotEmpty) {
+          rows.add(const Divider(height: 1));
+        }
+        rows.add(
+          AccountTile(account: account, onTap: () => _showDetail(account)),
+        );
       }
       children.add(
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: LxButton(
-            label: allowed
-                ? 'Open ${_typeName(type)}'
-                : '${_typeName(type)} · $needs',
-            icon: allowed ? Icons.add : Icons.lock_outline,
-            style: allowed ? LxButtonStyle.ink : LxButtonStyle.outline,
-            loading: _opening == type,
-            onPressed: allowed
-                ? (_opening == null ? () => _open(type) : null)
-                : _openKyc,
-          ),
+        LxCard(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: Column(children: rows),
         ),
       );
     }
@@ -197,13 +271,13 @@ class _AccountsScreenState extends State<AccountsScreen> {
       animated.add(
         children[index]
             .animate(delay: (index * 40).ms)
-            .fadeIn(duration: 350.ms),
+            .fadeIn(duration: 300.ms),
       );
     }
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(22, 12, 22, 120),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
       children: animated,
     );
   }
@@ -230,87 +304,229 @@ bool kycAllowsAccount(String type, String approvedLevel) {
   return false;
 }
 
-String _typeName(String type) {
+/// Account का दिखने वाला नाम।
+String accountTypeName(String type) {
   if (type == AccountType.savings) {
-    return 'Savings account';
+    return 'Savings';
   }
   if (type == AccountType.wallet) {
     return 'Wallet';
   }
-  return 'Merchant account';
+  return 'Merchant';
 }
 
-/// Status का ठप्पा।
-Widget _statusStamp(String status) {
+/// Status की गोली।
+Widget accountStatusChip(String status) {
   if (status == AccountStatus.frozen) {
-    return const Stamp(
-      text: 'Frozen',
-      color: Lx.brass,
-      size: 16,
-      animate: false,
-    );
+    return const Stamp(text: 'Frozen', color: Lx.brass);
   }
   if (status == AccountStatus.closed) {
-    return const Stamp(
-      text: 'Closed',
-      color: Lx.muted,
-      size: 16,
-      animate: false,
-    );
+    return const Stamp(text: 'Closed', color: Lx.muted);
   }
-  return const Stamp(text: 'Active', color: Lx.green, size: 16, animate: false);
+  return const Stamp(text: 'Active', color: Lx.green);
 }
 
-/// एक account का card: प्रकार, balance, masked number।
-class _AccountCard extends StatelessWidget {
-  final BankAccount account;
+/// Account के प्रकार का icon (हल्के रंग के डिब्बे में)।
+class AccountIcon extends StatelessWidget {
+  final String type;
 
-  const _AccountCard({required this.account});
+  const AccountIcon({super.key, required this.type});
 
   @override
   Widget build(BuildContext context) {
-    final List<Widget> bottom = [
-      Row(
-        children: [
-          Expanded(
-            child: Text(account.accountNumberMasked, style: Lx.mono(15)),
-          ),
-          Text(account.currency, style: Lx.eyebrow()),
-        ],
+    IconData icon = Icons.account_balance_wallet_outlined;
+    Color color = Lx.blue;
+    if (type == AccountType.savings) {
+      icon = Icons.account_balance_outlined;
+      color = Lx.green;
+    } else if (type == AccountType.merchant) {
+      icon = Icons.storefront_outlined;
+      color = Lx.brass;
+    }
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Icon(icon, color: color, size: 22),
+    );
+  }
+}
+
+/// List की एक row: icon, नाम + masked number, दाईं तरफ़ balance।
+class AccountTile extends StatelessWidget {
+  final BankAccount account;
+  final VoidCallback? onTap;
+
+  const AccountTile({super.key, required this.account, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final String lastFour = account.accountNumberMasked.substring(
+      account.accountNumberMasked.length - 4,
+    );
+
+    final List<Widget> right = [
+      Text(
+        formatMinor(account.balanceMinor, currency: account.currency),
+        style: Lx.mono(15, weight: FontWeight.w800),
       ),
     ];
-    if (account.statusReason != null) {
-      bottom.add(const SizedBox(height: 8));
-      bottom.add(
-        Text(account.statusReason!, style: Lx.text(13, color: Lx.muted)),
-      );
+    if (account.status != AccountStatus.active) {
+      right.add(const SizedBox(height: 4));
+      right.add(accountStatusChip(account.status));
     }
 
-    return TicketCard(
-      top: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _typeName(account.type).toUpperCase(),
-                  style: Lx.eyebrow(color: Lx.green),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  formatMinor(account.balanceMinor, currency: account.currency),
-                  style: Lx.display(30),
-                ),
-              ],
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            AccountIcon(type: account.type),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    accountTypeName(account.type),
+                    style: Lx.text(15, weight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 2),
+                  Text('•••• $lastFour', style: Lx.text(13, color: Lx.muted)),
+                ],
+              ),
             ),
-          ),
-          _statusStamp(account.status),
+            Column(crossAxisAlignment: CrossAxisAlignment.end, children: right),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// All / Wallet / Savings की गोलियाँ।
+class _FilterBar extends StatelessWidget {
+  final String? selected;
+  final int allCount;
+  final int walletCount;
+  final int savingsCount;
+  final ValueChanged<String?> onChanged;
+
+  const _FilterBar({
+    required this.selected,
+    required this.allCount,
+    required this.walletCount,
+    required this.savingsCount,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Lx.card,
+        borderRadius: BorderRadius.circular(100),
+        border: Border.all(color: Lx.line),
+      ),
+      child: Row(
+        children: [
+          _chip('All ($allCount)', null),
+          _chip('Wallet ($walletCount)', AccountType.wallet),
+          _chip('Savings ($savingsCount)', AccountType.savings),
         ],
       ),
-      bottom: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: bottom,
+    );
+  }
+
+  Widget _chip(String label, String? value) {
+    final bool on = selected == value;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => onChanged(value),
+        child: AnimatedContainer(
+          duration: Lx.quick,
+          height: 38,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            gradient: on ? Lx.brandGradient : null,
+            borderRadius: BorderRadius.circular(100),
+          ),
+          child: Text(
+            label,
+            style: Lx.text(
+              13,
+              weight: FontWeight.w700,
+              color: on ? Colors.white : Lx.muted,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Open sheet का एक विकल्प।
+class _OpenOption extends StatelessWidget {
+  final String type;
+  final bool alreadyOpen;
+  final bool allowed;
+  final VoidCallback onOpen;
+  final VoidCallback onKyc;
+
+  const _OpenOption({
+    required this.type,
+    required this.alreadyOpen,
+    required this.allowed,
+    required this.onOpen,
+    required this.onKyc,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    String subtitle = 'Everyday spending · needs basic KYC';
+    if (type == AccountType.savings) {
+      subtitle = 'Save and grow · needs full KYC';
+    }
+    Widget trailing = const Icon(Icons.chevron_right, color: Lx.muted);
+    VoidCallback? onTap = onOpen;
+    if (alreadyOpen) {
+      trailing = const Stamp(text: 'Opened', color: Lx.green);
+      onTap = null;
+    } else if (!allowed) {
+      trailing = const Stamp(text: 'Complete KYC', color: Lx.brass);
+      onTap = onKyc;
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: LxCard(
+        onTap: onTap,
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            AccountIcon(type: type),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    accountTypeName(type),
+                    style: Lx.text(15, weight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: Lx.text(12.5, color: Lx.muted)),
+                ],
+              ),
+            ),
+            trailing,
+          ],
+        ),
       ),
     );
   }
@@ -369,17 +585,25 @@ class _AccountDetailSheetState extends State<_AccountDetailSheet> {
       final String number =
           account.accountNumber ?? account.accountNumberMasked;
       final List<Widget> lines = [
-        Text(
-          _typeName(account.type).toUpperCase(),
-          style: Lx.eyebrow(color: Lx.green),
+        Row(
+          children: [
+            AccountIcon(type: account.type),
+            const SizedBox(width: 12),
+            Text(
+              accountTypeName(account.type),
+              style: Lx.text(17, weight: FontWeight.w800),
+            ),
+            const Spacer(),
+            accountStatusChip(account.status),
+          ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 16),
         Text(
           formatMinor(account.balanceMinor, currency: account.currency),
-          style: Lx.display(32),
+          style: Lx.mono(30, weight: FontWeight.w800),
         ),
         const SizedBox(height: 18),
-        Text('ACCOUNT NUMBER', style: Lx.eyebrow()),
+        Text('Account number', style: Lx.text(13, color: Lx.muted)),
         const SizedBox(height: 4),
         Row(
           children: [

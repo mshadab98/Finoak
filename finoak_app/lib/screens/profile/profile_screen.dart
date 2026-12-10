@@ -57,11 +57,15 @@ class ProfileScreen extends StatelessWidget {
           height: 96,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: Lx.ink,
+            gradient: Lx.brandGradient,
             shape: BoxShape.circle,
-            border: Border.all(color: Lx.brass, width: 2),
+            border: Border.all(color: Colors.white, width: 4),
+            boxShadow: Lx.softShadow(),
           ),
-          child: Text(user.initials, style: Lx.display(40, color: Lx.paper)),
+          child: Text(
+            user.initials,
+            style: Lx.display(40, color: Colors.white),
+          ),
         ),
       ),
       const SizedBox(height: 16),
@@ -69,7 +73,7 @@ class ProfileScreen extends StatelessWidget {
         child: Text(
           user.fullName,
           textAlign: TextAlign.center,
-          style: Lx.display(32),
+          style: Lx.text(22, weight: FontWeight.w800),
         ),
       ),
       const SizedBox(height: 4),
@@ -205,7 +209,7 @@ class _EditNameSheetState extends State<_EditNameSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Your name', style: Lx.display(30)),
+          Text('Your name', style: Lx.text(20, weight: FontWeight.w800)),
           const SizedBox(height: 18),
           LxField(
             label: 'Full name',

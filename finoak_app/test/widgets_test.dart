@@ -83,11 +83,17 @@ void main() {
     expect(passedTicks(tester), Validators.passwordRules('x').length);
   });
 
-  testWidgets('stamp lands and shows its text', (tester) async {
+  testWidgets('status chip shows its text, green one gets a tick', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       wrap(const Stamp(text: 'Approved', color: Lx.green)),
     );
-    await tester.pump(const Duration(seconds: 2));
-    expect(find.text('APPROVED'), findsOneWidget);
+    expect(find.text('Approved'), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+
+    await tester.pumpWidget(wrap(const Stamp(text: 'Frozen', color: Lx.brass)));
+    expect(find.text('Frozen'), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle), findsNothing);
   });
 }

@@ -122,10 +122,30 @@ class _Splash extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    // Navy splash: logo, नाम और tagline
+    return Scaffold(
       backgroundColor: Lx.ink,
-      body: Center(
-        child: BrandMark(size: 72, color: Lx.ink, background: Lx.paper),
+      body: Container(
+        decoration: const BoxDecoration(gradient: Lx.navyGradient),
+        alignment: Alignment.center,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const BrandMark(size: 84),
+            const SizedBox(height: 18),
+            Text('Finoak', style: Lx.display(52, color: Colors.white)),
+            const SizedBox(height: 10),
+            Text(
+              'Digital Banking &\nPayment Platform',
+              textAlign: TextAlign.center,
+              style: Lx.text(
+                16,
+                color: Colors.white.withValues(alpha: 0.8),
+                height: 1.45,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -142,7 +162,7 @@ class _PrivacyShield extends StatelessWidget {
       child: Container(
         color: Lx.ink.withValues(alpha: 0.85),
         alignment: Alignment.center,
-        child: const BrandMark(size: 64, color: Lx.ink, background: Lx.paper),
+        child: const BrandMark(size: 64, background: Colors.white),
       ),
     );
   }

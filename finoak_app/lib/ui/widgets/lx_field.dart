@@ -21,6 +21,9 @@ class LxField extends StatefulWidget {
   final bool mono;
   final bool autofocus;
 
+  /// बाईं तरफ़ icon। दिया हो तो ऊपर label नहीं — label अंदर hint बनता है (mockup जैसा)।
+  final IconData? icon;
+
   const LxField({
     super.key,
     required this.label,
@@ -38,6 +41,7 @@ class LxField extends StatefulWidget {
     this.suffix,
     this.mono = false,
     this.autofocus = false,
+    this.icon,
   });
 
   @override
@@ -69,16 +73,30 @@ class _LxFieldState extends State<LxField> {
       inputStyle = Lx.mono(16, spacing: 0.5);
     }
 
+    Widget? prefix;
+    String? hint = widget.hint;
+    if (widget.icon != null) {
+      prefix = Icon(widget.icon, size: 20, color: Lx.muted);
+      hint ??= widget.label;
+    }
+
     Color borderColor = Lx.line;
     if (hasError) {
       borderColor = Lx.danger;
     }
 
+    final List<Widget> top = [];
+    if (widget.icon == null) {
+      top.add(
+        Text(widget.label, style: Lx.text(13.5, weight: FontWeight.w600)),
+      );
+      top.add(const SizedBox(height: 8));
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(widget.label.toUpperCase(), style: Lx.eyebrow()),
-        const SizedBox(height: 8),
+        ...top,
         TextField(
           controller: widget.controller,
           obscureText: widget.obscure && _hidden,
@@ -97,10 +115,11 @@ class _LxFieldState extends State<LxField> {
             }
           },
           style: inputStyle,
-          cursorColor: Lx.ink,
+          cursorColor: Lx.blue,
           decoration: InputDecoration(
-            hintText: widget.hint,
-            hintStyle: Lx.text(16, color: Lx.muted.withValues(alpha: 0.6)),
+            hintText: hint,
+            prefixIcon: prefix,
+            hintStyle: Lx.text(15, color: Lx.muted),
             filled: true,
             fillColor: Lx.card,
             suffixIcon: suffix,
@@ -115,8 +134,8 @@ class _LxFieldState extends State<LxField> {
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(Lx.radius),
               borderSide: BorderSide(
-                color: hasError ? Lx.danger : Lx.ink,
-                width: 1.4,
+                color: hasError ? Lx.danger : Lx.blue,
+                width: 1.5,
               ),
             ),
           ),

@@ -132,9 +132,9 @@ class _SecurityScreenState extends State<SecurityScreen> {
   Widget build(BuildContext context) {
     final AppState app = AppScope.of(context);
     final List<Widget> children = [
-      Text('SECURITY', style: Lx.eyebrow(color: Lx.green)),
+      Text('SECURITY', style: Lx.eyebrow(color: Lx.blue)),
       const SizedBox(height: 8),
-      Text('Locks &\nkeys', style: Lx.display(42)),
+      Text('Security & Login', style: Lx.display(36)),
       const SizedBox(height: 24),
     ];
 

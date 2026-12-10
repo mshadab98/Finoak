@@ -2,103 +2,104 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 
-/// Finoak का निशान: एक "F" — ऊपर की बाँह स्याही से, और बीच की बाँह
-/// बही की तीन brass लकीरों से बनी है (हिसाब-किताब वाली पहचान)।
+/// Finoak का निशान: तिरछा "F" — दो नीली पट्टियाँ (gradient) और एक खड़ी डंडी।
+/// [background] दिया हो तो निशान गोल-कोने वाले डिब्बे में बैठता है।
 class BrandMark extends StatelessWidget {
   final double size;
-  final Color color;
-  final Color background;
+  final Color? background;
 
-  const BrandMark({
-    super.key,
-    this.size = 44,
-    this.color = Lx.paper,
-    this.background = Lx.ink,
-  });
+  /// पुराने code के लिए (अब इस्तेमाल नहीं होता)।
+  final Color? color;
+
+  const BrandMark({super.key, this.size = 44, this.background, this.color});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final Widget mark = SizedBox(
       width: size,
       height: size,
+      child: CustomPaint(painter: _MarkPainter()),
+    );
+    if (background == null) {
+      return mark;
+    }
+    return Container(
+      padding: EdgeInsets.all(size * 0.18),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(size * 0.28),
+        borderRadius: BorderRadius.circular(size * 0.3),
       ),
-      child: CustomPaint(painter: _MarkPainter(color)),
+      child: mark,
     );
   }
 }
 
 class _MarkPainter extends CustomPainter {
-  final Color color;
-
-  _MarkPainter(this.color);
-
   @override
   void paint(Canvas canvas, Size size) {
     final double w = size.width;
-    final Paint stroke = Paint()
-      ..color = color
-      ..strokeWidth = w * 0.085
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
+    final Rect bounds = Offset.zero & size;
+    final Paint paint = Paint()..shader = Lx.brandGradient.createShader(bounds);
 
-    // F का खड़ा हिस्सा और ऊपर की बाँह
-    final Path letter = Path()
-      ..moveTo(w * 0.34, w * 0.76)
-      ..lineTo(w * 0.34, w * 0.25)
-      ..lineTo(w * 0.70, w * 0.25);
-    canvas.drawPath(letter, stroke);
+    // ऊपर की लंबी पट्टी (तिरछी, गोल सिरे)
+    final Path top = Path()
+      ..moveTo(w * 0.30, w * 0.16)
+      ..lineTo(w * 0.96, w * 0.16)
+      ..quadraticBezierTo(w * 0.99, w * 0.16, w * 0.97, w * 0.20)
+      ..lineTo(w * 0.86, w * 0.38)
+      ..lineTo(w * 0.20, w * 0.38)
+      ..close();
+    canvas.drawPath(top, paint);
 
-    // बीच की बाँह = बही की तीन लकीरें (brass रंग), छोटी होती हुई
-    final Paint rule = Paint()
-      ..color = Lx.brass
-      ..strokeWidth = w * 0.05
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(
-      Offset(w * 0.48, w * 0.42),
-      Offset(w * 0.66, w * 0.42),
-      rule,
-    );
-    canvas.drawLine(
-      Offset(w * 0.48, w * 0.53),
-      Offset(w * 0.60, w * 0.53),
-      rule,
-    );
-    canvas.drawLine(
-      Offset(w * 0.48, w * 0.64),
-      Offset(w * 0.54, w * 0.64),
-      rule,
-    );
+    // बीच की छोटी पट्टी
+    final Path middle = Path()
+      ..moveTo(w * 0.17, w * 0.46)
+      ..lineTo(w * 0.70, w * 0.46)
+      ..lineTo(w * 0.60, w * 0.64)
+      ..lineTo(w * 0.07, w * 0.64)
+      ..close();
+    canvas.drawPath(middle, paint);
+
+    // नीचे जाती डंडी
+    final Path stem = Path()
+      ..moveTo(w * 0.20, w * 0.38)
+      ..lineTo(w * 0.36, w * 0.38)
+      ..lineTo(w * 0.14, w * 0.86)
+      ..quadraticBezierTo(w * 0.11, w * 0.90, w * 0.06, w * 0.88)
+      ..lineTo(w * 0.04, w * 0.86)
+      ..close();
+    canvas.drawPath(stem, paint);
   }
 
   @override
   bool shouldRepaint(_MarkPainter old) {
-    return old.color != color;
+    return false;
   }
 }
 
 /// निशान + "Finoak" नाम।
 class BrandLockup extends StatelessWidget {
   final Color color;
+  final double size;
 
-  const BrandLockup({super.key, this.color = Lx.ink});
+  const BrandLockup({super.key, this.color = Lx.ink, this.size = 26});
 
   @override
   Widget build(BuildContext context) {
-    Color markBackground = Lx.ink;
-    Color markColor = Lx.paper;
-    if (color == Lx.paper) {
-      markBackground = Lx.paper;
-      markColor = Lx.ink;
-    }
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        BrandMark(size: 30, color: markColor, background: markBackground),
-        const SizedBox(width: 10),
-        Text('Finoak', style: Lx.display(26, color: color)),
+        BrandMark(size: size * 1.15),
+        SizedBox(width: size * 0.3),
+        Text(
+          'Finoak',
+          style: Lx.text(
+            size,
+            weight: FontWeight.w800,
+            color: color,
+            spacing: -0.5,
+          ),
+        ),
       ],
     );
   }
@@ -115,11 +116,11 @@ class SandboxBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color color = Lx.brass;
-    Color background = Lx.brassSoft;
+    Color color = Lx.blue;
+    Color background = Lx.blueSoft;
     if (onDark) {
-      background = Lx.brass.withValues(alpha: 0.16);
-      color = const Color(0xFFE2B865);
+      background = Colors.white.withValues(alpha: 0.12);
+      color = const Color(0xFF9CC4FF);
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),

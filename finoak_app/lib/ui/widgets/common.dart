@@ -56,19 +56,25 @@ class LxCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: color,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
+    return Container(
+      decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Container(
-          padding: padding,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: Lx.line),
+        boxShadow: Lx.softShadow(),
+      ),
+      child: Material(
+        color: color,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Container(
+            padding: padding,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: Lx.line.withValues(alpha: 0.6)),
+            ),
+            child: child,
           ),
-          child: child,
         ),
       ),
     );
@@ -107,8 +113,8 @@ class LxRow extends StatelessWidget {
     this.subtitle,
     this.trailing,
     this.onTap,
-    this.iconColor = Lx.ink,
-    this.iconBackground = Lx.paper,
+    this.iconColor = Lx.blue,
+    this.iconBackground = Lx.blueSoft,
   });
 
   @override

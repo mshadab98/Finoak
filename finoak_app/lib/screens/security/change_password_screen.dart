@@ -76,7 +76,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
         children: [
-          Text('A new key', style: Lx.display(34)),
+          Text('Change Password', style: Lx.display(34)),
           const SizedBox(height: 8),
           Text(
             'For safety, every device — including this one — signs out afterwards.',

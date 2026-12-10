@@ -147,7 +147,7 @@ class _MfaSetupScreenState extends State<MfaSetupScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(22, 8, 22, 40),
       children: [
-        Text('STEP 1 OF 2', style: Lx.eyebrow(color: Lx.green)),
+        Text('STEP 1 OF 2', style: Lx.eyebrow(color: Lx.blue)),
         const SizedBox(height: 8),
         Text('Add Finoak to\nyour authenticator', style: Lx.display(32)),
         const SizedBox(height: 8),
@@ -241,7 +241,7 @@ class _MfaSetupScreenState extends State<MfaSetupScreen> {
         const SizedBox(height: 30),
         const Divider(),
         const SizedBox(height: 26),
-        Text('STEP 2 OF 2', style: Lx.eyebrow(color: Lx.green)),
+        Text('STEP 2 OF 2', style: Lx.eyebrow(color: Lx.blue)),
         const SizedBox(height: 8),
         Text('Enter the code it shows', style: Lx.display(28)),
         const SizedBox(height: 18),

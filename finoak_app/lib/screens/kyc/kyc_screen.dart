@@ -75,7 +75,7 @@ class _KycScreenState extends State<KycScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Identity')),
+      appBar: AppBar(title: const Text('KYC Verification')),
       body: RefreshIndicator(color: Lx.ink, onRefresh: _load, child: body),
     );
   }
@@ -131,6 +131,8 @@ class _KycScreenState extends State<KycScreen> {
       );
     }
 
+    children.add(_Stepper(latest: latest, approvedLevel: kyc.approvedLevel));
+    children.add(const SizedBox(height: 16));
     children.add(
       TicketCard(
         top: Row(
@@ -139,9 +141,9 @@ class _KycScreenState extends State<KycScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('KYC FILE', style: Lx.eyebrow(color: Lx.green)),
+                  Text('KYC STATUS', style: Lx.eyebrow(color: Lx.blue)),
                   const SizedBox(height: 8),
-                  Text(headline, style: Lx.display(30)),
+                  Text(headline, style: Lx.text(22, weight: FontWeight.w800)),
                 ],
               ),
             ),
@@ -362,5 +364,128 @@ class _Timeline extends StatelessWidget {
       );
     }
     return LxCard(child: Column(children: rows));
+  }
+}
+
+/// ऊपर के 3 कदम: Personal → Documents → Review।
+/// पूरा हुआ कदम हरा tick, चालू कदम नीला, बाकी धूसर।
+class _Stepper extends StatelessWidget {
+  final KycRequestInfo? latest;
+  final String approvedLevel;
+
+  const _Stepper({required this.latest, required this.approvedLevel});
+
+  @override
+  Widget build(BuildContext context) {
+    // कितने कदम पूरे: account बना = 1, document भेजा = 2, approved = 3
+    int done = 1;
+    if (latest != null && latest!.status != KycRequestStatus.rejected) {
+      done = 2;
+    }
+    if (approvedLevel == KycLevel.full) {
+      done = 3;
+    }
+
+    final List<String> names = ['Personal', 'Documents', 'Review'];
+    final List<Widget> row = [];
+    for (int index = 0; index < names.length; index++) {
+      if (index > 0) {
+        row.add(
+          Expanded(
+            child: Container(
+              height: 3,
+              margin: const EdgeInsets.only(bottom: 22),
+              decoration: BoxDecoration(
+                color: index <= done ? Lx.green : Lx.line,
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+          ),
+        );
+      }
+      row.add(
+        _Step(
+          number: index + 1,
+          label: names[index],
+          done: index < done,
+          current: index == done,
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
+      decoration: BoxDecoration(
+        color: Lx.card,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: Lx.softShadow(),
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: row),
+    );
+  }
+}
+
+class _Step extends StatelessWidget {
+  final int number;
+  final String label;
+  final bool done;
+  final bool current;
+
+  const _Step({
+    required this.number,
+    required this.label,
+    required this.done,
+    required this.current,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    Color background = Lx.line;
+    Widget inner = Text(
+      '$number',
+      style: Lx.text(13, weight: FontWeight.w800, color: Lx.muted),
+    );
+    if (done) {
+      background = Lx.green;
+      inner = const Icon(Icons.check, size: 16, color: Colors.white);
+    } else if (current) {
+      background = Lx.blue;
+      inner = Text(
+        '$number',
+        style: Lx.text(13, weight: FontWeight.w800, color: Colors.white),
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 30,
+          height: 30,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: background,
+            shape: BoxShape.circle,
+            boxShadow: current
+                ? [
+                    BoxShadow(
+                      color: Lx.blue.withValues(alpha: 0.35),
+                      blurRadius: 10,
+                    ),
+                  ]
+                : null,
+          ),
+          child: inner,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          label,
+          style: Lx.text(
+            11.5,
+            weight: FontWeight.w600,
+            color: current ? Lx.ink : Lx.muted,
+          ),
+        ),
+      ],
+    );
   }
 }
