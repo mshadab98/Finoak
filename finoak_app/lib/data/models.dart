@@ -627,3 +627,109 @@ class MyTransactionPage {
     );
   }
 }
+
+/// मेरा merchant (settlement वाला हिस्सा)। Paise string में।
+class MyMerchant {
+  final String id;
+  final String legalName;
+  final String displayName;
+  final String status;
+
+  /// Basis points (200 = 2%) — integer, float नहीं।
+  final int feeBps;
+  final String settlementAccountNumberMasked;
+  final String pendingBalanceMinor;
+  final String availableBalanceMinor;
+
+  MyMerchant({
+    required this.id,
+    required this.legalName,
+    required this.displayName,
+    required this.status,
+    required this.feeBps,
+    required this.settlementAccountNumberMasked,
+    required this.pendingBalanceMinor,
+    required this.availableBalanceMinor,
+  });
+
+  factory MyMerchant.fromJson(Map<String, dynamic> json) {
+    return MyMerchant(
+      id: json['id'] as String,
+      legalName: json['legalName'] as String,
+      displayName: json['displayName'] as String,
+      status: json['status'] as String,
+      feeBps: json['feeBps'] as int,
+      settlementAccountNumberMasked:
+          json['settlementAccountNumberMasked'] as String,
+      pendingBalanceMinor: json['pendingBalanceMinor'] as String,
+      availableBalanceMinor: json['availableBalanceMinor'] as String,
+    );
+  }
+
+  /// 250 → "2.50%" (सिर्फ integer से)।
+  String get feeText {
+    final int whole = feeBps ~/ 100;
+    final String fraction = (feeBps % 100).toString().padLeft(2, '0');
+    return '$whole.$fraction%';
+  }
+}
+
+/// एक settlement: gross − refunds − fees = net।
+class SettlementItem {
+  final String id;
+  final DateTime? periodEnd;
+  final String currency;
+  final String grossMinor;
+  final String feesMinor;
+  final String refundsMinor;
+  final String netMinor;
+  final int itemCount;
+  final String trigger;
+  final DateTime? createdAt;
+
+  SettlementItem({
+    required this.id,
+    required this.periodEnd,
+    required this.currency,
+    required this.grossMinor,
+    required this.feesMinor,
+    required this.refundsMinor,
+    required this.netMinor,
+    required this.itemCount,
+    required this.trigger,
+    required this.createdAt,
+  });
+
+  factory SettlementItem.fromJson(Map<String, dynamic> json) {
+    return SettlementItem(
+      id: json['id'] as String,
+      periodEnd: parseDate(json['periodEnd']),
+      currency: json['currency'] as String,
+      grossMinor: json['grossMinor'] as String,
+      feesMinor: json['feesMinor'] as String,
+      refundsMinor: json['refundsMinor'] as String,
+      netMinor: json['netMinor'] as String,
+      itemCount: json['itemCount'] as int,
+      trigger: json['trigger'] as String,
+      createdAt: parseDate(json['createdAt']),
+    );
+  }
+}
+
+class SettlementPage {
+  final List<SettlementItem> items;
+  final String? nextCursor;
+
+  SettlementPage({required this.items, required this.nextCursor});
+
+  factory SettlementPage.fromJson(Map<String, dynamic> json) {
+    final List<SettlementItem> items = [];
+    for (final dynamic item in json['items'] as List<dynamic>) {
+      items.add(SettlementItem.fromJson(item as Map<String, dynamic>));
+    }
+    return SettlementPage(
+      items: items,
+      nextCursor: json['nextCursor'] as String?,
+    );
+  }
+}

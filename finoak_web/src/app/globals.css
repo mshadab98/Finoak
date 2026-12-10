@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+/* Finoak brand — app के Lx theme जैसे रंग */
+@theme {
+  --color-ink: #0b1736;
+  --color-ink2: #13234d;
+  --color-ink3: #1e3163;
+  --color-paper: #f4f7fc;
+  --color-line: #e3e9f3;
+  --color-muted: #6b7891;
+  --color-blue: #1a5cff;
+  --color-blue-deep: #0b3fd9;
+  --color-blue-bright: #2fa8ff;
+  --color-blue-soft: #e6eeff;
+  --color-green: #16a34a;
+  --color-green-soft: #dcf5e5;
+  --color-brass: #e08a00;
+  --color-brass-soft: #fff1d9;
+  --color-danger: #dc3545;
+  --color-danger-soft: #fde4e6;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html,
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+.bg-navy {
+  background: linear-gradient(160deg, #0b1736 0%, #13234d 55%, #1e3163 100%);
+}
+
+.bg-brand {
+  background: linear-gradient(135deg, #2fa8ff 0%, #1a5cff 55%, #0b3fd9 100%);
+}

@@ -166,7 +166,7 @@ finoak/
 │   │   ├── app.module.ts
 │   │   └── main.ts
 │   └── test/
-├── frontend/                 # planned
+├── finoak_web/               # Super Admin web portal (Next.js BFF)
 ├── docs/
 ├── ARCHITECTURE.md
 ├── MODULES.md                # module roadmap + status

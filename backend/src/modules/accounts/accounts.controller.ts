@@ -12,6 +12,7 @@ import { CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { ADMIN_READ_LIMIT, ADMIN_SENSITIVE_LIMIT, ADMIN_WRITE_LIMIT } from '../../common/constants/throttle.js';
 import type { AuthUser } from '../auth/auth.types.js';
 import { AccountAction } from './accounts.constants.js';
 import { AccountsPolicy } from './accounts.policy.js';
@@ -54,6 +55,7 @@ export class MyAccountsController {
  */
 @ApiTags('admin')
 @ApiBearerAuth()
+@Throttle(ADMIN_READ_LIMIT)
 @Controller('admin/accounts')
 export class AdminAccountsController {
   constructor(private readonly accountsService: AccountsService) {}
@@ -70,6 +72,7 @@ export class AdminAccountsController {
     return this.accountsService.get(id);
   }
 
+  @Throttle(ADMIN_WRITE_LIMIT)
   @Post(':id/freeze')
   @HttpCode(200)
   @Can(AccountsPolicy, 'manageAccounts')
@@ -81,6 +84,7 @@ export class AdminAccountsController {
     return this.accountsService.changeStatus(admin, id, AccountAction.Freeze, body.reason);
   }
 
+  @Throttle(ADMIN_WRITE_LIMIT)
   @Post(':id/unfreeze')
   @HttpCode(200)
   @Can(AccountsPolicy, 'manageAccounts')
@@ -91,6 +95,7 @@ export class AdminAccountsController {
     return this.accountsService.changeStatus(admin, id, AccountAction.Unfreeze, null);
   }
 
+  @Throttle(ADMIN_SENSITIVE_LIMIT)
   @Post(':id/close')
   @HttpCode(200)
   @Can(AccountsPolicy, 'manageAccounts')

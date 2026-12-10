@@ -1,6 +1,7 @@
 import { plainToInstance, Type } from 'class-transformer';
 import {
   IsEnum,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -65,6 +66,11 @@ export class EnvironmentVariables {
 
   @IsUrl({ require_tld: false })
   FRONTEND_URL = 'http://localhost:3000';
+
+  /** सिर्फ भरोसेमंद proxy: 'loopback' या खाली (बंद)। कुछ और नहीं — वरना कोई भी IP नकली बना सके। */
+  @IsOptional()
+  @IsIn(['', 'loopback'])
+  TRUST_PROXY?: string;
 
   /** HS256 needs >= 32 bytes; 43 base64 chars = 32 bytes. */
   @IsString()

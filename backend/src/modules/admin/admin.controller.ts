@@ -10,6 +10,8 @@ import {
   Query,
 } from '@nestjs/common';
 import { Can } from '@nestjs/authorization';
+import { Throttle } from '@nestjs/throttler';
+import { ADMIN_READ_LIMIT, ADMIN_SENSITIVE_LIMIT } from '../../common/constants/throttle.js';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AdminPolicy } from '../roles/admin.policy.js';
 import { RolesService } from '../roles/roles.service.js';
@@ -22,6 +24,7 @@ import { ListUsersQueryDto } from './dto/admin.dto.js';
  */
 @ApiTags('admin')
 @ApiBearerAuth()
+@Throttle(ADMIN_READ_LIMIT)
 @Controller('admin')
 export class AdminController {
   constructor(
@@ -41,6 +44,7 @@ export class AdminController {
     return this.users.get(id);
   }
 
+  @Throttle(ADMIN_SENSITIVE_LIMIT)
   @Post('users/:id/block')
   @HttpCode(200)
   @Can(AdminPolicy, 'blockUsers')
@@ -48,6 +52,7 @@ export class AdminController {
     return this.users.block(id);
   }
 
+  @Throttle(ADMIN_SENSITIVE_LIMIT)
   @Post('users/:id/unblock')
   @HttpCode(200)
   @Can(AdminPolicy, 'blockUsers')
@@ -56,6 +61,7 @@ export class AdminController {
   }
 
   /** Idempotent grant. */
+  @Throttle(ADMIN_SENSITIVE_LIMIT)
   @Put('users/:id/roles/:role')
   @Can(AdminPolicy, 'manageRoles')
   assignRole(
@@ -65,6 +71,7 @@ export class AdminController {
     return this.users.assignRole(id, role);
   }
 
+  @Throttle(ADMIN_SENSITIVE_LIMIT)
   @Delete('users/:id/roles/:role')
   @Can(AdminPolicy, 'manageRoles')
   removeRole(

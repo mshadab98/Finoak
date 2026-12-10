@@ -10,6 +10,7 @@ import '../../ui/widgets/lx_button.dart';
 import '../../ui/widgets/stamp.dart';
 import '../kyc/kyc_screen.dart';
 import '../money/add_money_screen.dart';
+import '../merchant/merchant_screen.dart';
 import 'statement_screen.dart';
 
 /// My Accounts: ऊपर filter (All / Wallet / Savings), accounts की list,
@@ -667,6 +668,23 @@ class _AccountDetailSheetState extends State<_AccountDetailSheet> {
         ),
       );
       lines.add(Row(children: actions));
+      // Merchant account: settlements (payments का पैसा कब और कितना आया)
+      if (account.type == AccountType.merchant) {
+        lines.add(const SizedBox(height: 10));
+        lines.add(
+          LxButton(
+            label: 'Settlements',
+            icon: Icons.storefront_outlined,
+            style: LxButtonStyle.outline,
+            onPressed: () {
+              Navigator.of(context).pop();
+              Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const MerchantScreen()));
+            },
+          ),
+        );
+      }
 
       content = Column(
         crossAxisAlignment: CrossAxisAlignment.start,

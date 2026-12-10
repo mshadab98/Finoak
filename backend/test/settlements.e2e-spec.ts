@@ -278,6 +278,20 @@ describe('Settlements (e2e)', () => {
       await settle(admin, merchant.id).expect(201);
     });
 
+    it('merchant owner sees only their own merchant and settlements', async () => {
+      const mine = await api().get('/api/v1/users/me/merchant').auth(shopOwner.token, { type: 'bearer' }).expect(200);
+      expect(mine.body.data.id).toBe(merchant.id);
+      const list = await api().get('/api/v1/users/me/merchant/settlements?limit=2').auth(shopOwner.token, { type: 'bearer' }).expect(200);
+      expect(list.body.data.items.length).toBeGreaterThan(0);
+      for (const item of list.body.data.items) {
+        expect(item.merchantId).toBe(merchant.id);
+      }
+      // merchantId भेजकर किसी और का नहीं देख सकते (field ही मना है)
+      await api().get(`/api/v1/users/me/merchant/settlements?merchantId=${randomUUID()}`).auth(shopOwner.token, { type: 'bearer' }).expect(400);
+      await api().get('/api/v1/users/me/merchant').auth(noKycUser.token, { type: 'bearer' }).expect(404);
+      await api().get('/api/v1/users/me/merchant/settlements').auth(noKycUser.token, { type: 'bearer' }).expect(404);
+    });
+
     it('reconciliation still matches after settlements (settlement checks included)', async () => {
       const res = await api().post('/api/v1/admin/reconciliation/runs').auth(admin.token, { type: 'bearer' }).expect(201);
       expect(res.body.data.records).toEqual([]);

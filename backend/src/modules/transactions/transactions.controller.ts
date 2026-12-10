@@ -3,6 +3,7 @@ import { CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import { ApiBearerAuth, ApiHeader, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { ADMIN_READ_LIMIT } from '../../common/constants/throttle.js';
 import type { Response } from 'express';
 import { FinancePolicy } from '../ledger/ledger.policy.js';
 import { ReverseTransactionDto } from '../transfers/dto/transfers.dto.js';
@@ -27,6 +28,7 @@ export class MyTransactionsController {
 /** /api/v1/admin/transactions — देखना transactions:read, उल्टा करना transactions:reverse। */
 @ApiTags('admin')
 @ApiBearerAuth()
+@Throttle(ADMIN_READ_LIMIT)
 @Controller('admin/transactions')
 export class AdminTransactionsController {
   constructor(

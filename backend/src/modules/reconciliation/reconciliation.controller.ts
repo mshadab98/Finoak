@@ -3,6 +3,7 @@ import { CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { ADMIN_READ_LIMIT, ADMIN_WRITE_LIMIT } from '../../common/constants/throttle.js';
 import { FinancePolicy } from '../ledger/ledger.policy.js';
 import { ListRunsQueryDto, ResolveRecordDto } from './dto/reconciliation.dto.js';
 import { ReconciliationService } from './reconciliation.service.js';
@@ -10,6 +11,7 @@ import { ReconciliationService } from './reconciliation.service.js';
 /** /api/v1/admin/reconciliation — देखना ledger:read, चलाना/resolve reconciliation:manage। */
 @ApiTags('admin')
 @ApiBearerAuth()
+@Throttle(ADMIN_READ_LIMIT)
 @Controller('admin/reconciliation')
 export class AdminReconciliationController {
   constructor(private readonly reconciliation: ReconciliationService) {}
@@ -34,6 +36,7 @@ export class AdminReconciliationController {
     return this.reconciliation.getRun(id);
   }
 
+  @Throttle(ADMIN_WRITE_LIMIT)
   @Post('records/:id/resolve')
   @HttpCode(200)
   @Can(FinancePolicy, 'manageReconciliation')

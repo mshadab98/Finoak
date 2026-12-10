@@ -317,4 +317,23 @@ class FinoakApi {
     );
     return MyTransactionPage.fromJson(data as Map<String, dynamic>);
   }
+
+  /// मेरा merchant (न हो तो 404 ApiError)।
+  Future<MyMerchant> myMerchant() async {
+    final dynamic data = await client.get('/users/me/merchant');
+    return MyMerchant.fromJson(data as Map<String, dynamic>);
+  }
+
+  /// मेरे merchant के settlements, नए पहले।
+  Future<SettlementPage> mySettlements({String? cursor}) async {
+    final Map<String, dynamic> query = {'limit': 20};
+    if (cursor != null) {
+      query['cursor'] = cursor;
+    }
+    final dynamic data = await client.get(
+      '/users/me/merchant/settlements',
+      query: query,
+    );
+    return SettlementPage.fromJson(data as Map<String, dynamic>);
+  }
 }

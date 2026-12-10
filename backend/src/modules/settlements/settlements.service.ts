@@ -209,6 +209,27 @@ export class SettlementsService {
     return toMerchantView(rows[0]);
   }
 
+  /** Merchant owner: मेरा merchant (न हो तो 404)। */
+  async getMyMerchant(userId: string): Promise<MerchantView> {
+    const rows: MerchantRow[] = await this.dataSource.query(
+      `${MERCHANT_SELECT} WHERE m.owner_user_id = $1 ORDER BY m.created_at DESC LIMIT 1`,
+      [userId],
+    );
+    if (rows.length === 0) {
+      throw new NotFoundException('You are not a merchant');
+    }
+    return toMerchantView(rows[0]);
+  }
+
+  /** Merchant owner: मेरे settlements — सिर्फ अपने merchant के (Rule 10)। */
+  async listMySettlements(
+    userId: string,
+    query: ListSettlementsQueryDto,
+  ): Promise<{ items: SettlementView[]; nextCursor: string | null }> {
+    const merchant = await this.getMyMerchant(userId);
+    return this.listSettlements({ limit: query.limit, cursor: query.cursor, merchantId: merchant.id });
+  }
+
   // ======================= Settlement run =======================
 
   /** Admin: अभी settle करो (Idempotency-Key ज़रूरी)। */

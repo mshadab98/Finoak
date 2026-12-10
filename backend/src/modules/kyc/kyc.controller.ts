@@ -16,6 +16,7 @@ import { Can } from '@nestjs/authorization';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { ADMIN_READ_LIMIT, ADMIN_WRITE_LIMIT } from '../../common/constants/throttle.js';
 import type { AuthUser } from '../auth/auth.types.js';
 import { ListKycQueryDto, RejectKycDto, SubmitKycDto } from './dto/kyc.dto.js';
 import { MAX_FILE_BYTES } from './kyc.constants.js';
@@ -81,6 +82,7 @@ export class MyKycController {
  */
 @ApiTags('admin')
 @ApiBearerAuth()
+@Throttle(ADMIN_READ_LIMIT)
 @Controller('admin/kyc')
 export class AdminKycController {
   constructor(private readonly kycService: KycService) {}
@@ -108,6 +110,7 @@ export class AdminKycController {
     });
   }
 
+  @Throttle(ADMIN_WRITE_LIMIT)
   @Post('requests/:id/approve')
   @HttpCode(200)
   @Can(KycPolicy, 'reviewKyc')
@@ -118,6 +121,7 @@ export class AdminKycController {
     return this.kycService.approve(admin, id);
   }
 
+  @Throttle(ADMIN_WRITE_LIMIT)
   @Post('requests/:id/reject')
   @HttpCode(200)
   @Can(KycPolicy, 'reviewKyc')

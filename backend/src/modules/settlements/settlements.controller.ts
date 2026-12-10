@@ -3,9 +3,15 @@ import { CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import { ApiBearerAuth, ApiHeader, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { ADMIN_READ_LIMIT, ADMIN_SENSITIVE_LIMIT } from '../../common/constants/throttle.js';
 import type { Response } from 'express';
 import { FinancePolicy } from '../ledger/ledger.policy.js';
-import { CreateMerchantDto, ListSettlementsQueryDto, RunSettlementDto } from './dto/settlements.dto.js';
+import {
+  CreateMerchantDto,
+  ListSettlementsQueryDto,
+  MySettlementsQueryDto,
+  RunSettlementDto,
+} from './dto/settlements.dto.js';
 import { SettlementsService } from './settlements.service.js';
 
 /**
@@ -14,10 +20,12 @@ import { SettlementsService } from './settlements.service.js';
  */
 @ApiTags('admin')
 @ApiBearerAuth()
+@Throttle(ADMIN_READ_LIMIT)
 @Controller('admin')
 export class AdminSettlementsController {
   constructor(private readonly settlements: SettlementsService) {}
 
+  @Throttle(ADMIN_SENSITIVE_LIMIT)
   @Post('merchants')
   @Can(FinancePolicy, 'manageSettlements')
   async createMerchant(@CurrentUser('id') adminId: string, @Body() body: CreateMerchantDto) {
@@ -63,5 +71,24 @@ export class AdminSettlementsController {
   @Can(FinancePolicy, 'viewLedger')
   async get(@Param('id', ParseUUIDPipe) id: string) {
     return this.settlements.getSettlement(id);
+  }
+}
+
+/** /api/v1/users/me/merchant — merchant owner अपना merchant और settlements देखे (सिर्फ अपने)। */
+@ApiTags('merchant')
+@ApiBearerAuth()
+@Can.Anyone()
+@Controller('users/me/merchant')
+export class MyMerchantController {
+  constructor(private readonly settlements: SettlementsService) {}
+
+  @Get()
+  async me(@CurrentUser('id') userId: string) {
+    return this.settlements.getMyMerchant(userId);
+  }
+
+  @Get('settlements')
+  async mySettlements(@CurrentUser('id') userId: string, @Query() query: MySettlementsQueryDto) {
+    return this.settlements.listMySettlements(userId, query);
   }
 }

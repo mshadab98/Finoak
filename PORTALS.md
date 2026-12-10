@@ -21,6 +21,8 @@ Four portals, each for a different type of user. The backend modules behind them
 - Revenue analytics
 
 ## 3. Super Admin Portal
+
+> Status: started in `finoak_web/` — users, roles, KYC, accounts, transactions/reversals, ledger, reconciliation, merchants, settlements.
 - Users & merchants
 - KYC approvals
 - Fraud alerts

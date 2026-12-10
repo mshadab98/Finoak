@@ -12,6 +12,13 @@ export function setupApp(app: INestApplication): void {
 
   app.use(helmet());
 
+  // Web portal का server (BFF) इसी machine पर proxy है → असली client IP उसके header से
+  const trustProxy = config.get<string>('app.trustProxy');
+  if (trustProxy === 'loopback') {
+    const httpAdapter = app.getHttpAdapter().getInstance() as { set: (name: string, value: string) => void };
+    httpAdapter.set('trust proxy', 'loopback');
+  }
+
   app.enableCors({
     origin: config.getOrThrow<string>('app.frontendUrl'),
     credentials: true,

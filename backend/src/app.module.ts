@@ -2,10 +2,11 @@ import { Module, ValidationPipe } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthenticationModule, type Duration } from '@nestjs/authentication';
 import { AuthorizationModule } from '@nestjs/authorization';
-import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
+import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { createObserveModule } from '@nestjs/observe';
 import { ScheduleModule } from '@nestjs/schedule';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { RateLimitModule } from './common/guards/rate-limit.module.js';
 
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
@@ -93,6 +94,9 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     // a route without @Can(), @Can.Anyone() or @Public() answers 403.
     AuthorizationModule.forRoot(),
 
+    // Rate limit: Authentication के बाद (login के बाद per-user, पहले per-IP)
+    RateLimitModule,
+
     AuthModule,
     UsersModule,
     MfaModule,
@@ -111,10 +115,6 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
   providers: [
     AppService,
-    {
-      provide: APP_GUARD,
-      useClass: ThrottlerGuard,
-    },
     {
       // Rule 09: every request body/query/param is validated on the backend.
       provide: APP_PIPE,
