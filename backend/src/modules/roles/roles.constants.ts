@@ -23,6 +23,7 @@ export enum PermissionCode {
   TransactionsRead = 'transactions:read',
   TransactionsReverse = 'transactions:reverse',
   ReconciliationManage = 'reconciliation:manage',
+  SettlementsManage = 'settlements:manage',
 }
 
 /** ये roles सिर्फ SUPER_ADMIN दे या हटा सकता है। */

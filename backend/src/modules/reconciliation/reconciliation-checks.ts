@@ -83,6 +83,31 @@ export const RECONCILIATION_CHECKS: CheckDefinition[] = [
     ledgerColumn: null,
     referenceColumn: 'reference_id',
   },
+  {
+    // Settlement की रकम = उसकी items का जोड़ (payments − refunds)
+    code: 'SETTLEMENT_MATCHES_ITEMS',
+    description: 'Settlement totals match their settled items',
+    sql: `SELECT s.id AS reference_id, (s.gross - s.refunds)::text AS expected,
+                 coalesce(sum(CASE WHEN i.direction = 'CREDIT' THEN i.amount ELSE -i.amount END), 0)::text AS actual
+            FROM settlements s LEFT JOIN settlement_items i ON i.settlement_id = s.id
+           GROUP BY s.id
+          HAVING s.gross - s.refunds
+              <> coalesce(sum(CASE WHEN i.direction = 'CREDIT' THEN i.amount ELSE -i.amount END), 0)`,
+    ledgerColumn: null,
+    referenceColumn: 'reference_id',
+  },
+  {
+    // Settlement का journal: pending से (gross − refunds) निकला, net + fees गया
+    code: 'SETTLEMENT_MATCHES_JOURNAL',
+    description: 'Settlement totals match their journal',
+    sql: `SELECT s.id AS reference_id, (s.net + s.fees)::text AS expected,
+                 coalesce(sum(e.amount) FILTER (WHERE e.direction = 'CREDIT'), 0)::text AS actual
+            FROM settlements s LEFT JOIN ledger_entries e ON e.journal_entry_id = s.journal_entry_id
+           GROUP BY s.id
+          HAVING s.net + s.fees <> coalesce(sum(e.amount) FILTER (WHERE e.direction = 'CREDIT'), 0)`,
+    ledgerColumn: null,
+    referenceColumn: 'reference_id',
+  },
 ];
 
 /** SQL row → finding। */

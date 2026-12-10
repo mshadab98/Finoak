@@ -168,6 +168,23 @@ export class AccountsService {
     throw new ConflictException('Could not allocate an account number, try again');
   }
 
+  /**
+   * MERCHANT bank account बनाओ (Settlements/Merchant module के लिए), caller के transaction में।
+   * एक user का एक ही खुला MERCHANT account (DB unique) — टकराए तो caller को unique violation मिलेगा।
+   */
+  async createMerchantAccountInTransaction(
+    manager: EntityManager,
+    userId: string,
+  ): Promise<{ accountId: string; ledgerAccountId: string }> {
+    const accountId = randomUUID();
+    await insertAccount(manager, userId, 'MERCHANT', accountId, generateAccountNumber());
+    const rows: { ledger_account_id: string }[] = await manager.query(
+      `SELECT ledger_account_id FROM accounts WHERE id = $1`,
+      [accountId],
+    );
+    return { accountId: accountId, ledgerAccountId: rows[0].ledger_account_id };
+  }
+
   // ---------------- Admin ----------------
 
   /** Accounts की list (filter: status, userId)। Number masked। */

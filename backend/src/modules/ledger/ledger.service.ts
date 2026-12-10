@@ -11,13 +11,14 @@ export interface PostingLine {
 
 /** एक पूरा journal। */
 export interface JournalPosting {
-  type: 'DEPOSIT' | 'TRANSFER' | 'REVERSAL';
+  type: 'DEPOSIT' | 'TRANSFER' | 'REVERSAL' | 'SETTLEMENT';
   /** REVERSAL हो तो किस journal को उल्टा कर रहे हैं। */
   reversesEntryId?: string;
   referenceType: string;
   referenceId: string;
   description: string;
-  createdBy: string;
+  /** null = system job (जैसे रोज़ का settlement)। */
+  createdBy: string | null;
   currency: string;
   lines: PostingLine[];
 }

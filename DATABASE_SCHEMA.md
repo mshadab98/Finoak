@@ -80,7 +80,7 @@ PostgreSQL. **Design only.** Each table is created through a migration (Rule 11)
 ## 6. Merchant & Developer
 | Table | Key columns / notes |
 |---|---|
-| `merchants` | legal_name, display_name, status, kyc_status, **settlement_account_id**, **fee_bps** (integer basis points, not a float %), allowed_return_domains |
+| `merchants` 🟡 (settlement columns plus pending_ledger_account_id built in Module 3; onboarding columns in Module 5) | legal_name, display_name, status, kyc_status, **settlement_account_id**, **fee_bps** (integer basis points, not a float %), allowed_return_domains |
 | `merchant_members` | merchant_id, user_id, role (OWNER/ADMIN/DEVELOPER/VIEWER). Unique on the pair. |
 | `api_keys` | merchant_id, type (PUBLISHABLE/SECRET), **prefix** (for display, for example `sk_test_ab12`), **key_hash**, livemode, last_used_at, expires_at, revoked_at |
 | ➕ `api_request_logs` | api_key_id, method, path, status_code, latency_ms, request_id, created_at. **No body and no headers** (Rule 12). Used for Developer Portal usage analytics and debugging. Old rows are deleted after N days. |
@@ -96,8 +96,8 @@ PostgreSQL. **Design only.** Each table is created through a migration (Rule 11)
 ## 8. Settlement & Reconciliation
 | Table | Key columns / notes |
 |---|---|
-| `settlements` | merchant_id, period_start, period_end, gross, fees, refunds, **net**, status, journal_entry_id |
-| `settlement_items` | settlement_id, payment_id or refund_id, amount. Each item is unique, so a payment can never be settled twice. |
+| `settlements` ✅ | merchant_id, period_start, period_end, gross, fees, refunds, **net**, status, journal_entry_id |
+| `settlement_items` ✅ | settlement_id, **ledger_entry_id** (the merchant-pending entry for the payment or refund), direction, amount. Each item is unique, so a payment can never be settled twice. |
 | `reconciliation_records` ✅ (plus `reconciliation_runs` for each run's summary; a record is stored only for a mismatch) | run_date, ledger_account_id, expected_balance, actual_balance, difference, status (MATCHED/MISMATCH), resolved_by. A daily job checks that the cached balance equals the sum of ledger entries. |
 
 ## 9. Security & Risk

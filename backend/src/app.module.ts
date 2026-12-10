@@ -26,6 +26,7 @@ import { BeneficiariesModule } from './modules/beneficiaries/beneficiaries.modul
 import { StatementsModule } from './modules/statements/statements.module.js';
 import { ReconciliationModule } from './modules/reconciliation/reconciliation.module.js';
 import { TransactionsModule } from './modules/transactions/transactions.module.js';
+import { SettlementsModule } from './modules/settlements/settlements.module.js';
 import { TransfersModule } from './modules/transfers/transfers.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
@@ -103,6 +104,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     StatementsModule,
     TransactionsModule,
     ReconciliationModule,
+    SettlementsModule,
   ],
 
   controllers: [AppController],

@@ -8,6 +8,7 @@ import { PermissionCode } from '../roles/roles.constants.js';
  *  - viewTransactions: सारे transactions देखना (transactions:read)
  *  - reverseTransactions: transfer उल्टा करना (transactions:reverse)
  *  - manageReconciliation: reconciliation चलाना / mismatch resolve (reconciliation:manage)
+ *  - manageSettlements: merchant बनाना, settlement चलाना (settlements:manage)
  */
 @Policy()
 export class FinancePolicy {
@@ -25,6 +26,10 @@ export class FinancePolicy {
 
   manageReconciliation(user: AuthUser | null): boolean {
     return hasPermission(user, PermissionCode.ReconciliationManage);
+  }
+
+  manageSettlements(user: AuthUser | null): boolean {
+    return hasPermission(user, PermissionCode.SettlementsManage);
   }
 }
 

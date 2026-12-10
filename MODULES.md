@@ -23,10 +23,9 @@ Status: ⬜ Not started · 🟡 In progress · ✅ Complete
 - ✅ Transactions (DEPOSIT, TRANSFER, REVERSAL; customer history, admin list/detail, admin reversal with maker-checker)
 - ✅ Idempotency (money + reversal endpoints, hourly cleanup of expired keys)
 - ✅ Reconciliation (Ledger Health Monitor: daily 02:00 IST + on demand, mismatch records, alert via outbox)
-- ➡️ Settlements: moved to Module 4. A settlement needs merchants and payments, which Module 4 builds.
+- ✅ Settlements (engine: merchant pending → MERCHANT account minus fee, T+1 daily job + manual run with Idempotency-Key, each ledger entry settled only once; Module 4 payments will feed the pending ledger)
 
 ## 4. Payment Infrastructure
-- ⬜ Settlements (moved from Module 3)
 - ⬜ Payment Gateway & Checkout
 - ⬜ Payment Links & QR
 - ⬜ Refunds
