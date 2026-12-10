@@ -56,16 +56,16 @@ PostgreSQL. **Design only.** Each table is created through a migration (Rule 11)
 |---|---|
 | `accounts` ✅ | user_id, **type (SAVINGS/WALLET/MERCHANT)**, account_number (unique, masked in the API), currency, status (ACTIVE/FROZEN/CLOSED), **ledger_account_id** (1:1) |
 | ~~`wallets`~~ | **Merged into `accounts.type = WALLET`.** Two tables would mean two places to hold a balance, which leads to bugs. |
-| `beneficiaries` | owner_user_id, beneficiary_account_id or external details, nickname, status, **activated_at** (cooling period, for example 30 min before the first transfer) |
+| `beneficiaries` ✅ | owner_user_id, beneficiary_account_id or external details, nickname, status, **activated_at** (cooling period, for example 30 min before the first transfer) |
 
 ## 4. Financial Engine (core)
 | Table | Key columns / notes |
 |---|---|
 | `ledger_accounts` ✅ (foundation: table + balance CHECK; entries in Module 3) | code, name, **type (ASSET/LIABILITY/REVENUE/EXPENSE/EQUITY)**, currency, **balance BIGINT** (cached), **CHECK (balance >= 0)** for customer accounts, version. System accounts: platform fee revenue, settlement clearing, suspense. |
-| `journal_entries` 🔒 | type (TRANSFER/PAYMENT/REFUND/SETTLEMENT/REVERSAL/ADJUSTMENT), reference_type, reference_id, **reverses_entry_id**, description, created_by, created_at |
-| `ledger_entries` 🔒 | journal_entry_id, ledger_account_id, **direction (DEBIT/CREDIT)**, **amount BIGINT CHECK (> 0)**, currency, balance_after, created_at |
-| `transactions` | Business-level record of a money movement: type, status, amount, currency, from_account_id, to_account_id, journal_entry_id, initiated_by, failure_reason |
-| `idempotency_keys` | **scope** (user_id or api_key_id), key, request_hash, status (PROCESSING/COMPLETED), response_code, response_body, locked_until, expires_at. **Unique on (scope, key).** |
+| `journal_entries` 🔒 ✅ | type (TRANSFER/PAYMENT/REFUND/SETTLEMENT/REVERSAL/ADJUSTMENT), reference_type, reference_id, **reverses_entry_id**, description, created_by, created_at |
+| `ledger_entries` 🔒 ✅ | journal_entry_id, ledger_account_id, **direction (DEBIT/CREDIT)**, **amount BIGINT CHECK (> 0)**, currency, balance_after, created_at |
+| `transactions` ✅ | Business-level record of a money movement: type, status, amount, currency, from_account_id, to_account_id, journal_entry_id, initiated_by, failure_reason |
+| `idempotency_keys` ✅ | **scope** (user_id or api_key_id), key, request_hash, status (PROCESSING/COMPLETED), response_code, response_body, locked_until, expires_at. **Unique on (scope, key).** |
 
 **Balance check:** a deferred constraint trigger checks that, for each journal, `SUM(debit) = SUM(credit)` at commit time (Rule 05).
 
@@ -111,7 +111,7 @@ PostgreSQL. **Design only.** Each table is created through a migration (Rule 11)
 ## 10. Infrastructure
 | Table | Key columns / notes |
 |---|---|
-| `outbox_events` | aggregate_type, aggregate_id, event_type, payload, status (PENDING/PROCESSED/FAILED), attempts, next_attempt_at, processed_at. Indexed on (status, next_attempt_at). |
+| `outbox_events` ✅ | aggregate_type, aggregate_id, event_type, payload, status (PENDING/PROCESSED/FAILED), attempts, next_attempt_at, processed_at. Indexed on (status, next_attempt_at). |
 | `webhook_endpoints` | merchant_id, url (HTTPS only in live), **secret_encrypted** (needed to sign, so encrypted rather than hashed), enabled_events, status, livemode |
 | ➕ `webhook_events` | event_id (unique, `evt_...`), merchant_id, type, payload, livemode. The same event is reused across retries. |
 | `webhook_deliveries` | webhook_event_id, endpoint_id, attempt_no, response_status, duration_ms, next_retry_at, status |

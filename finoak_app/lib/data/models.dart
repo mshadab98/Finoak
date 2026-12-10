@@ -328,3 +328,217 @@ String formatMinor(String minor, {String currency = 'INR'}) {
   }
   return '$sign$symbol$grouped.$paise';
 }
+
+/// Receipt में एक तरफ़।
+class ReceiptParty {
+  final String accountNumberMasked;
+  final String holderName;
+  final String accountType;
+
+  ReceiptParty({
+    required this.accountNumberMasked,
+    required this.holderName,
+    required this.accountType,
+  });
+
+  factory ReceiptParty.fromJson(Map<String, dynamic> json) {
+    return ReceiptParty(
+      accountNumberMasked: json['accountNumberMasked'] as String,
+      holderName: json['holderName'] as String,
+      accountType: json['accountType'] as String,
+    );
+  }
+
+  /// "•••• 1234"
+  String get lastFour {
+    return '•••• ${accountNumberMasked.substring(accountNumberMasked.length - 4)}';
+  }
+}
+
+/// पैसे की movement की receipt (Add Money या Transfer)।
+class TxReceipt {
+  final String id;
+  final String type;
+  final String status;
+  final String amountMinor;
+  final String currency;
+  final ReceiptParty? from;
+  final ReceiptParty to;
+  final String? note;
+  final DateTime? createdAt;
+  final String balanceAfterMinor;
+
+  /// DEPOSIT / SENT / RECEIVED / SELF
+  final String direction;
+
+  TxReceipt({
+    required this.id,
+    required this.type,
+    required this.status,
+    required this.amountMinor,
+    required this.currency,
+    required this.from,
+    required this.to,
+    required this.note,
+    required this.createdAt,
+    required this.balanceAfterMinor,
+    required this.direction,
+  });
+
+  factory TxReceipt.fromJson(Map<String, dynamic> json) {
+    ReceiptParty? from;
+    final Object? rawFrom = json['from'];
+    if (rawFrom is Map<String, dynamic>) {
+      from = ReceiptParty.fromJson(rawFrom);
+    }
+    return TxReceipt(
+      id: json['id'] as String,
+      type: json['type'] as String,
+      status: json['status'] as String,
+      amountMinor: json['amountMinor'] as String,
+      currency: json['currency'] as String,
+      from: from,
+      to: ReceiptParty.fromJson(json['to'] as Map<String, dynamic>),
+      note: json['note'] as String?,
+      createdAt: parseDate(json['createdAt']),
+      balanceAfterMinor: json['balanceAfterMinor'] as String,
+      direction: json['direction'] as String,
+    );
+  }
+
+  /// दिखाने के लिए छोटा id: "TXN-9F3D2A7E"
+  String get shortId {
+    return 'TXN-${id.replaceAll('-', '').substring(0, 8).toUpperCase()}';
+  }
+}
+
+/// Saved beneficiary।
+class Beneficiary {
+  final String id;
+  final String nickname;
+  final String holderName;
+  final String accountType;
+  final String accountNumberMasked;
+  final DateTime? activatedAt;
+  final bool canTransferNow;
+
+  Beneficiary({
+    required this.id,
+    required this.nickname,
+    required this.holderName,
+    required this.accountType,
+    required this.accountNumberMasked,
+    required this.activatedAt,
+    required this.canTransferNow,
+  });
+
+  factory Beneficiary.fromJson(Map<String, dynamic> json) {
+    return Beneficiary(
+      id: json['id'] as String,
+      nickname: json['nickname'] as String,
+      holderName: json['holderName'] as String,
+      accountType: json['accountType'] as String,
+      accountNumberMasked: json['accountNumberMasked'] as String,
+      activatedAt: parseDate(json['activatedAt']),
+      canTransferNow: json['canTransferNow'] as bool,
+    );
+  }
+
+  String get lastFour {
+    return '•••• ${accountNumberMasked.substring(accountNumberMasked.length - 4)}';
+  }
+
+  /// "OR" — नाम के पहले अक्षर।
+  String get initials {
+    final List<String> parts = nickname.trim().split(RegExp(r'\s+'));
+    String result = '';
+    for (final String part in parts) {
+      if (part.isNotEmpty && result.length < 2) {
+        result = result + part[0].toUpperCase();
+      }
+    }
+    if (result.isEmpty) {
+      return '?';
+    }
+    return result;
+  }
+}
+
+/// Statement की एक line।
+class StatementLine {
+  final String entryId;
+  final String transactionId;
+  final DateTime? postedAt;
+  final String type;
+
+  /// CREDIT = पैसा आया, DEBIT = गया
+  final String direction;
+  final String amountMinor;
+  final String balanceAfterMinor;
+  final String description;
+  final String? counterparty;
+  final String? note;
+
+  StatementLine({
+    required this.entryId,
+    required this.transactionId,
+    required this.postedAt,
+    required this.type,
+    required this.direction,
+    required this.amountMinor,
+    required this.balanceAfterMinor,
+    required this.description,
+    required this.counterparty,
+    required this.note,
+  });
+
+  factory StatementLine.fromJson(Map<String, dynamic> json) {
+    return StatementLine(
+      entryId: json['entryId'] as String,
+      transactionId: json['transactionId'] as String,
+      postedAt: parseDate(json['postedAt']),
+      type: json['type'] as String,
+      direction: json['direction'] as String,
+      amountMinor: json['amountMinor'] as String,
+      balanceAfterMinor: json['balanceAfterMinor'] as String,
+      description: json['description'] as String,
+      counterparty: json['counterparty'] as String?,
+      note: json['note'] as String?,
+    );
+  }
+
+  bool get isCredit {
+    return direction == 'CREDIT';
+  }
+}
+
+/// Statement का एक पन्ना।
+class StatementPage {
+  final String accountNumberMasked;
+  final String currency;
+  final String currentBalanceMinor;
+  final List<StatementLine> lines;
+  final String? nextCursor;
+
+  StatementPage({
+    required this.accountNumberMasked,
+    required this.currency,
+    required this.currentBalanceMinor,
+    required this.lines,
+    required this.nextCursor,
+  });
+
+  factory StatementPage.fromJson(Map<String, dynamic> json) {
+    final List<StatementLine> lines = [];
+    for (final dynamic item in json['lines'] as List<dynamic>) {
+      lines.add(StatementLine.fromJson(item as Map<String, dynamic>));
+    }
+    return StatementPage(
+      accountNumberMasked: json['accountNumberMasked'] as String,
+      currency: json['currency'] as String,
+      currentBalanceMinor: json['currentBalanceMinor'] as String,
+      lines: lines,
+      nextCursor: json['nextCursor'] as String?,
+    );
+  }
+}

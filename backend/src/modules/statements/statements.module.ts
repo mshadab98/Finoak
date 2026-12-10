@@ -1,0 +1,10 @@
+import { Module } from '@nestjs/common';
+import { StatementsController } from './statements.controller.js';
+import { StatementsService } from './statements.service.js';
+
+/** Bank statements (ledger से)। */
+@Module({
+  controllers: [StatementsController],
+  providers: [StatementsService],
+})
+export class StatementsModule {}

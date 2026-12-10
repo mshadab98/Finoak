@@ -9,6 +9,8 @@ import '../../ui/widgets/common.dart';
 import '../../ui/widgets/lx_button.dart';
 import '../../ui/widgets/stamp.dart';
 import '../kyc/kyc_screen.dart';
+import '../money/add_money_screen.dart';
+import 'statement_screen.dart';
 
 /// My Accounts: ऊपर filter (All / Wallet / Savings), accounts की list,
 /// और नीचे "Open New Account"।
@@ -90,7 +92,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (_) => _AccountDetailSheet(accountId: account.id),
-    );
+    ).then((_) => _load());
   }
 
   /// "Open New Account" sheet: कौन सा account खोलना है।
@@ -625,6 +627,47 @@ class _AccountDetailSheetState extends State<_AccountDetailSheet> {
           ),
         );
       }
+      // ---------- Add Money / Statement ----------
+      lines.add(const SizedBox(height: 18));
+      final List<Widget> actions = [];
+      if (account.status == AccountStatus.active) {
+        actions.add(
+          Expanded(
+            child: LxButton(
+              label: 'Add Money',
+              icon: Icons.add,
+              onPressed: () {
+                Navigator.of(context).pop();
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => AddMoneyScreen(account: account),
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+        actions.add(const SizedBox(width: 10));
+      }
+      actions.add(
+        Expanded(
+          child: LxButton(
+            label: 'Statement',
+            icon: Icons.receipt_long_outlined,
+            style: LxButtonStyle.outline,
+            onPressed: () {
+              Navigator.of(context).pop();
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => StatementScreen(account: account),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+      lines.add(Row(children: actions));
+
       content = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: lines,

@@ -135,6 +135,34 @@ void main() {
         throwsA(isA<ApiError>().having((e) => e.statusCode, 'status', 404)),
       );
 
+      // ---- Money: बिना KYC/account के सही errors ----
+      expect(await api.beneficiaries(), isEmpty);
+      await expectLater(
+        api.addBeneficiary(accountNumber: '79999999999999', nickname: 'Nobody'),
+        throwsA(isA<ApiError>().having((e) => e.statusCode, 'status', 404)),
+      );
+      await expectLater(
+        api.transfer(
+          fromAccountId: '00000000-0000-4000-8000-000000000000',
+          toAccountId: '00000000-0000-4000-8000-000000000001',
+          amountMinor: 100,
+          idempotencyKey: 'live-test-key-0001',
+        ),
+        throwsA(isA<ApiError>().having((e) => e.statusCode, 'status', 404)),
+      );
+      await expectLater(
+        api.addMoney(
+          accountId: '00000000-0000-4000-8000-000000000000',
+          amountMinor: 100,
+          idempotencyKey: 'live-test-key-0002',
+        ),
+        throwsA(isA<ApiError>().having((e) => e.statusCode, 'status', 404)),
+      );
+      await expectLater(
+        api.statement('00000000-0000-4000-8000-000000000000'),
+        throwsA(isA<ApiError>().having((e) => e.statusCode, 'status', 404)),
+      );
+
       // ---- MFA ----
       await awayFromStepEdge();
       expect((await api.mfaStatus()).enrolled, isFalse);

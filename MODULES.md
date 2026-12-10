@@ -11,17 +11,17 @@ Status: ⬜ Not started · 🟡 In progress · ✅ Complete
 - ✅ Sessions & MFA
 - ✅ KYC Verification
 
-## 2. Digital Banking (🟡 in progress)
+## 2. Digital Banking (✅ complete)
 - ✅ Bank Accounts
-- ⬜ Digital Wallets
-- ⬜ Beneficiaries
-- ⬜ Money Transfers
-- ⬜ Bank Statements
+- ✅ Digital Wallets (virtual Add Money)
+- ✅ Beneficiaries (30 min cooling period)
+- ✅ Money Transfers (internal, TRANSFER_ENGINE flow)
+- ✅ Bank Statements (cursor pagination)
 
 ## 3. Core Financial Engine
-- ⬜ Double-Entry Ledger
-- ⬜ Transactions
-- ⬜ Idempotency
+- 🟡 Double-Entry Ledger (core posting + DB balance/append-only triggers built in Module 2)
+- 🟡 Transactions (DEPOSIT, TRANSFER types done)
+- 🟡 Idempotency (users/me money endpoints done)
 - ⬜ Reconciliation
 - ⬜ Settlements
 

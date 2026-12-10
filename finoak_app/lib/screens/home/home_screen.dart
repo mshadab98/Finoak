@@ -10,6 +10,9 @@ import '../../ui/widgets/common.dart';
 import '../../ui/widgets/stamp.dart';
 import '../accounts/accounts_screen.dart';
 import '../kyc/kyc_screen.dart';
+import '../money/add_money_screen.dart';
+import '../money/beneficiaries_screen.dart';
+import '../money/send_money_screen.dart';
 import 'security_ring.dart';
 
 /// Home: नमस्ते, कुल balance वाला navy card, जल्दी वाले buttons,
@@ -80,6 +83,68 @@ class _HomeScreenState extends State<HomeScreen> {
     _load();
   }
 
+  /// किसी screen पर जाओ; लौटने पर home ताज़ा करो।
+  Future<void> _push(Widget screen) async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+    _load();
+  }
+
+  /// Add Money: एक account हो तो सीधा, ज़्यादा हों तो चुनो।
+  Future<void> _addMoney() async {
+    final List<BankAccount> active = [];
+    for (final BankAccount account in _accounts) {
+      if (account.status == AccountStatus.active) {
+        active.add(account);
+      }
+    }
+    if (active.isEmpty) {
+      showToast(context, 'Open an account first', error: true);
+      widget.onOpenAccounts();
+      return;
+    }
+    BankAccount? chosen = active.first;
+    if (active.length > 1) {
+      chosen = await showModalBottomSheet<BankAccount>(
+        context: context,
+        backgroundColor: Lx.card,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        builder: (sheetContext) {
+          final List<Widget> rows = [];
+          for (final BankAccount account in active) {
+            rows.add(
+              AccountTile(
+                account: account,
+                onTap: () => Navigator.of(sheetContext).pop(account),
+              ),
+            );
+          }
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Add money to',
+                    style: Lx.text(18, weight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 8),
+                  ...rows,
+                ],
+              ),
+            ),
+          );
+        },
+      );
+    }
+    if (chosen != null && mounted) {
+      await _push(AddMoneyScreen(account: chosen));
+    }
+  }
+
   /// खुले accounts का कुल balance (paise) — BigInt से, double नहीं।
   String _totalMinor() {
     BigInt total = BigInt.zero;
@@ -125,28 +190,28 @@ class _HomeScreenState extends State<HomeScreen> {
       _QuickActions(
         actions: [
           _QuickAction(
-            icon: Icons.add_card_outlined,
-            label: 'Accounts',
+            icon: Icons.send_rounded,
+            label: 'Send Money',
             color: Lx.blue,
-            onTap: widget.onOpenAccounts,
+            onTap: () => _push(const SendMoneyScreen()),
+          ),
+          _QuickAction(
+            icon: Icons.add_circle_outline,
+            label: 'Add Money',
+            color: Lx.green,
+            onTap: _addMoney,
+          ),
+          _QuickAction(
+            icon: Icons.people_outline,
+            label: 'Payees',
+            color: Lx.brass,
+            onTap: () => _push(const BeneficiariesScreen()),
           ),
           _QuickAction(
             icon: Icons.badge_outlined,
             label: 'KYC',
-            color: Lx.green,
-            onTap: _openKyc,
-          ),
-          _QuickAction(
-            icon: Icons.shield_outlined,
-            label: 'Security',
-            color: Lx.brass,
-            onTap: widget.onOpenSecurity,
-          ),
-          _QuickAction(
-            icon: Icons.refresh_rounded,
-            label: 'Refresh',
             color: Lx.blueDeep,
-            onTap: _load,
+            onTap: _openKyc,
           ),
         ],
       ),

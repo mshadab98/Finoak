@@ -97,8 +97,18 @@ class ApiClient {
     return _send(() => _dio.get(path, queryParameters: query));
   }
 
-  Future<dynamic> post(String path, {Object? body}) {
-    return _send(() => _dio.post(path, data: body));
+  Future<dynamic> post(
+    String path, {
+    Object? body,
+    Map<String, String>? headers,
+  }) {
+    return _send(
+      () => _dio.post(
+        path,
+        data: body,
+        options: Options(headers: headers),
+      ),
+    );
   }
 
   Future<dynamic> patch(String path, {Object? body}) {

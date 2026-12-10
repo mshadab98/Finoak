@@ -21,6 +21,9 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor.
 
 import { DatabaseModule } from './database/database.module.js';
 import { AccountsModule } from './modules/accounts/accounts.module.js';
+import { BeneficiariesModule } from './modules/beneficiaries/beneficiaries.module.js';
+import { StatementsModule } from './modules/statements/statements.module.js';
+import { TransfersModule } from './modules/transfers/transfers.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { KycModule } from './modules/kyc/kyc.module.js';
@@ -90,6 +93,9 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     KycModule,
     AdminModule,
     AccountsModule,
+    BeneficiariesModule,
+    TransfersModule,
+    StatementsModule,
   ],
 
   controllers: [AppController],

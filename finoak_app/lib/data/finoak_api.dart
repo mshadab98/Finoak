@@ -206,4 +206,99 @@ class FinoakApi {
     );
     return BankAccount.fromJson(data as Map<String, dynamic>);
   }
+
+  // ================= Money =================
+
+  /// POST /users/me/accounts/:id/deposits — sandbox virtual पैसा।
+  /// [idempotencyKey] एक कोशिश के लिए एक ही रखें (retry पर वही)।
+  Future<TxReceipt> addMoney({
+    required String accountId,
+    required int amountMinor,
+    required String idempotencyKey,
+  }) async {
+    final dynamic data = await client.post(
+      '/users/me/accounts/$accountId/deposits',
+      body: {'amountMinor': amountMinor},
+      headers: {'Idempotency-Key': idempotencyKey},
+    );
+    return TxReceipt.fromJson(data as Map<String, dynamic>);
+  }
+
+  /// POST /users/me/transfers — beneficiary या अपने दूसरे account को।
+  Future<TxReceipt> transfer({
+    required String fromAccountId,
+    String? toAccountId,
+    String? beneficiaryId,
+    required int amountMinor,
+    String? note,
+    required String idempotencyKey,
+  }) async {
+    final Map<String, dynamic> body = {
+      'fromAccountId': fromAccountId,
+      'amountMinor': amountMinor,
+    };
+    if (toAccountId != null) {
+      body['toAccountId'] = toAccountId;
+    }
+    if (beneficiaryId != null) {
+      body['beneficiaryId'] = beneficiaryId;
+    }
+    if (note != null && note.trim().isNotEmpty) {
+      body['note'] = note.trim();
+    }
+    final dynamic data = await client.post(
+      '/users/me/transfers',
+      body: body,
+      headers: {'Idempotency-Key': idempotencyKey},
+    );
+    return TxReceipt.fromJson(data as Map<String, dynamic>);
+  }
+
+  /// GET /users/me/transactions/:id
+  Future<TxReceipt> receipt(String transactionId) async {
+    final dynamic data = await client.get(
+      '/users/me/transactions/$transactionId',
+    );
+    return TxReceipt.fromJson(data as Map<String, dynamic>);
+  }
+
+  /// GET /users/me/beneficiaries
+  Future<List<Beneficiary>> beneficiaries() async {
+    final dynamic data = await client.get('/users/me/beneficiaries');
+    final List<Beneficiary> result = [];
+    for (final dynamic item in data as List<dynamic>) {
+      result.add(Beneficiary.fromJson(item as Map<String, dynamic>));
+    }
+    return result;
+  }
+
+  /// POST /users/me/beneficiaries
+  Future<Beneficiary> addBeneficiary({
+    required String accountNumber,
+    required String nickname,
+  }) async {
+    final dynamic data = await client.post(
+      '/users/me/beneficiaries',
+      body: {'accountNumber': accountNumber, 'nickname': nickname},
+    );
+    return Beneficiary.fromJson(data as Map<String, dynamic>);
+  }
+
+  /// DELETE /users/me/beneficiaries/:id
+  Future<void> removeBeneficiary(String id) async {
+    await client.delete('/users/me/beneficiaries/$id');
+  }
+
+  /// GET /users/me/accounts/:id/statement
+  Future<StatementPage> statement(String accountId, {String? cursor}) async {
+    final Map<String, dynamic> query = {'limit': 30};
+    if (cursor != null) {
+      query['cursor'] = cursor;
+    }
+    final dynamic data = await client.get(
+      '/users/me/accounts/$accountId/statement',
+      query: query,
+    );
+    return StatementPage.fromJson(data as Map<String, dynamic>);
+  }
 }
