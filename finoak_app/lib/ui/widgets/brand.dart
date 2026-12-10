@@ -35,40 +35,52 @@ class BrandMark extends StatelessWidget {
 }
 
 class _MarkPainter extends CustomPainter {
+  /// सीधे "F" के कोने (0..1 में), घड़ी की दिशा में।
+  static const List<List<double>> _points = [
+    [0.20, 0.14],
+    [0.90, 0.14],
+    [0.90, 0.33],
+    [0.40, 0.33],
+    [0.40, 0.44],
+    [0.74, 0.44],
+    [0.74, 0.61],
+    [0.40, 0.61],
+    [0.40, 0.86],
+    [0.20, 0.86],
+  ];
+
+  /// कितना तिरछा (italic) — ऊपर वाला हिस्सा दाईं ओर खिसकता है।
+  static const double _slant = 0.24;
+
   @override
   void paint(Canvas canvas, Size size) {
     final double w = size.width;
+    final Path letter = Path();
+    for (int index = 0; index < _points.length; index++) {
+      final double x = _points[index][0];
+      final double y = _points[index][1];
+      // तिरछा करो: ऊपर (y छोटा) ज़्यादा दाईं ओर, बीच में कोई बदलाव नहीं
+      final double slantedX = x + _slant * (0.5 - y) - 0.02;
+      final Offset point = Offset(slantedX * w, y * w);
+      if (index == 0) {
+        letter.moveTo(point.dx, point.dy);
+      } else {
+        letter.lineTo(point.dx, point.dy);
+      }
+    }
+    letter.close();
+
     final Rect bounds = Offset.zero & size;
-    final Paint paint = Paint()..shader = Lx.brandGradient.createShader(bounds);
-
-    // ऊपर की लंबी पट्टी (तिरछी, गोल सिरे)
-    final Path top = Path()
-      ..moveTo(w * 0.30, w * 0.16)
-      ..lineTo(w * 0.96, w * 0.16)
-      ..quadraticBezierTo(w * 0.99, w * 0.16, w * 0.97, w * 0.20)
-      ..lineTo(w * 0.86, w * 0.38)
-      ..lineTo(w * 0.20, w * 0.38)
-      ..close();
-    canvas.drawPath(top, paint);
-
-    // बीच की छोटी पट्टी
-    final Path middle = Path()
-      ..moveTo(w * 0.17, w * 0.46)
-      ..lineTo(w * 0.70, w * 0.46)
-      ..lineTo(w * 0.60, w * 0.64)
-      ..lineTo(w * 0.07, w * 0.64)
-      ..close();
-    canvas.drawPath(middle, paint);
-
-    // नीचे जाती डंडी
-    final Path stem = Path()
-      ..moveTo(w * 0.20, w * 0.38)
-      ..lineTo(w * 0.36, w * 0.38)
-      ..lineTo(w * 0.14, w * 0.86)
-      ..quadraticBezierTo(w * 0.11, w * 0.90, w * 0.06, w * 0.88)
-      ..lineTo(w * 0.04, w * 0.86)
-      ..close();
-    canvas.drawPath(stem, paint);
+    final Shader shader = Lx.brandGradient.createShader(bounds);
+    final Paint fill = Paint()..shader = shader;
+    // उसी रंग की पतली गोल लकीर — कोने हल्के गोल दिखते हैं
+    final Paint soften = Paint()
+      ..shader = shader
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.04
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(letter, fill);
+    canvas.drawPath(letter, soften);
   }
 
   @override
