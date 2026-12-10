@@ -77,6 +77,7 @@ describe('Auth (e2e)', () => {
     await db.query(`DELETE FROM login_attempts WHERE email_hash = ANY($1)`, [
       hashes,
     ]);
+    await db.query(`DELETE FROM user_roles WHERE user_id = ANY($1)`, [ids]);
     await db.query(`DELETE FROM users WHERE id = ANY($1)`, [ids]);
     await app.close();
   });

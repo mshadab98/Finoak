@@ -1,19 +1,23 @@
 import { Body, Controller, Get, HttpCode, Patch, Post } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
+import { Can } from '@nestjs/authorization';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { AccountService } from './account.service.js';
 import { ChangePasswordDto, UpdateProfileDto } from './dto/users.dto.js';
+import type { AuthUser } from '../auth/auth.types.js';
 import type { PublicUser } from './user.entity.js';
 import { UsersService } from './users.service.js';
 
 /**
  * The signed-in user's own profile. Every route acts on the user from the
  * access token only — there is no user id in the URL, so one user can
- * never read or change another's profile (Rule 10).
+ * never read or change another's profile (Rule 10). Hence @Can.Anyone():
+ * any signed-in user, acting only on their own row.
  */
 @ApiTags('users')
 @ApiBearerAuth()
+@Can.Anyone()
 @Controller('users/me')
 export class UsersController {
   constructor(
@@ -22,7 +26,7 @@ export class UsersController {
   ) {}
 
   @Get()
-  profile(@CurrentUser() user: PublicUser): PublicUser {
+  profile(@CurrentUser() user: AuthUser): AuthUser {
     return user;
   }
 

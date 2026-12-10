@@ -8,9 +8,11 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { CurrentUser, Public, TokenService } from '@nestjs/authentication';
+import { Can } from '@nestjs/authorization';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { PublicUser } from '../users/user.entity.js';
+import type { AuthUser } from './auth.types.js';
 import { CredentialsService } from './credentials.service.js';
 import { LoginDto, RefreshTokenDto, RegisterDto } from './dto/auth.dto.js';
 
@@ -66,8 +68,9 @@ export class AuthController {
   }
 
   @ApiBearerAuth()
+  @Can.Anyone()
   @Get('me')
-  me(@CurrentUser() user: PublicUser): PublicUser {
+  me(@CurrentUser() user: AuthUser): AuthUser {
     return user;
   }
 }

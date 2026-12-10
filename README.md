@@ -69,7 +69,15 @@ Use an isolated database for database integration tests.
 
 ✅ **Users complete:** `GET/PATCH /users/me` (own profile only), `POST /users/me/password` (current password required, signs out all sessions).
 
-Next: **Roles & Permissions** (see [MODULES.md](MODULES.md)). Redis, workers, frontend and payment modules are planned, not required for the initial local setup.
+✅ **Roles & Permissions complete:** roles CUSTOMER / MERCHANT / SUPPORT / ADMIN / SUPER_ADMIN, deny-by-default authorization, admin APIs under `/api/v1/admin` (users list/view/block/unblock, role grants).
+
+**First super admin** (no API can create one, by design): register normally, then run from `backend/`:
+
+```bash
+npm run admin:grant-super -- you@example.com
+```
+
+Next: **Sessions & MFA** (see [MODULES.md](MODULES.md)). Redis, workers, frontend and payment modules are planned, not required for the initial local setup.
 
 ## Project docs
 

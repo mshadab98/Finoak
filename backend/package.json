@@ -25,10 +25,12 @@
     "migration:create": "typeorm-ts-node-esm migration:create",
     "migration:run": "typeorm-ts-node-esm -d src/database/data-source.ts migration:run",
     "migration:revert": "typeorm-ts-node-esm -d src/database/data-source.ts migration:revert",
-    "migration:show": "typeorm-ts-node-esm -d src/database/data-source.ts migration:show"
+    "migration:show": "typeorm-ts-node-esm -d src/database/data-source.ts migration:show",
+    "admin:grant-super": "node --no-warnings --loader ts-node/esm src/scripts/grant-super-admin.ts"
   },
   "dependencies": {
     "@nestjs/authentication": "^1.0.0",
+    "@nestjs/authorization": "^1.0.0",
     "@nestjs/common": "^12.0.1",
     "@nestjs/config": "^12.1.1",
     "@nestjs/core": "^12.0.1",

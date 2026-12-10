@@ -33,10 +33,10 @@ PostgreSQL. **Design only.** Each table is created through a migration (Rule 11)
 | Table | Key columns / notes |
 |---|---|
 | `users` ✅ | email (unique, lower-case), phone (encrypted + masked), password_hash (scrypt via `@nestjs/authentication`, N=2^17), status, email_verified_at, failed_login_count, locked_until, last_login_at |
-| `roles` | name (unique): CUSTOMER, MERCHANT_OWNER, MERCHANT_STAFF, SUPPORT, ADMIN, SUPER_ADMIN |
-| `permissions` | code (unique), for example `transfer:create`, `kyc:approve` |
-| `user_roles` | user_id, role_id. Unique on (user_id, role_id). |
-| `role_permissions` | role_id, permission_id. Unique on the pair. |
+| `roles` ✅ | name (unique): CUSTOMER, MERCHANT_OWNER, MERCHANT_STAFF, SUPPORT, ADMIN, SUPER_ADMIN |
+| `permissions` ✅ | code (unique), for example `transfer:create`, `kyc:approve` |
+| `user_roles` ✅ | user_id, role_id. Unique on (user_id, role_id). |
+| `role_permissions` ✅ | role_id, permission_id. Unique on the pair. |
 | `refresh_tokens` ✅ | **id = SHA-256 of the token** (token never stored), family_id, user_id, expires_at, family_expires_at, used_at (single use, rotation), claims |
 | `refresh_token_revocations` ✅ | family_id, user_id, revoked_at. A revoked sign-in stays revoked, including tokens saved later (theft detection) |
 | ➕ `mfa_factors` | user_id, type (TOTP/SMS_OTP), secret_encrypted, verified_at, disabled_at |

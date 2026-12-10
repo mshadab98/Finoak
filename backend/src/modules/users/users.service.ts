@@ -28,7 +28,16 @@ export class UsersService {
     fullName: string;
   }): Promise<PublicUser> {
     try {
-      const user = await this.users.save(this.users.create(input));
+      // User + default CUSTOMER role in one transaction: never a user without a role.
+      const user = await this.users.manager.transaction(async (tx) => {
+        const saved = await tx.save(this.users.create(input));
+        await tx.query(
+          `INSERT INTO user_roles (user_id, role_id)
+           SELECT $1, id FROM roles WHERE code = 'CUSTOMER'`,
+          [saved.id],
+        );
+        return saved;
+      });
       return toPublicUser(user);
     } catch (e) {
       if (

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { RolesModule } from '../roles/roles.module.js';
 import { UsersModule } from '../users/users.module.js';
 import './auth.types.js';
 import { AuthController } from './auth.controller.js';
@@ -20,6 +21,7 @@ import { TypeOrmRefreshTokenStore } from './typeorm-refresh-token.store.js';
 @Module({
   imports: [
     UsersModule,
+    RolesModule,
     TypeOrmModule.forFeature([
       LoginAttempt,
       RefreshToken,
