@@ -1,6 +1,6 @@
-# Ledgoryx — Unique Features
+# Finoak — Unique Features
 
-Features that set Ledgoryx apart. They are built **after** the core modules they depend on (see [MODULES.md](MODULES.md)). Every feature follows the rules in [CLAUDE.md](CLAUDE.md).
+Features that set Finoak apart. They are built **after** the core modules they depend on (see [MODULES.md](MODULES.md)). Every feature follows the rules in [CLAUDE.md](CLAUDE.md).
 
 ## 1. Visual Money Flow
 A graphical view of where money went: from which account, through which journal entry, into which ledger account.

@@ -13,7 +13,7 @@ import { setupApp } from './../src/setup-app.js';
  * Roles & Permissions against the real DB: who can call which admin route,
  * the record-level rules, and that role/status changes apply immediately.
  */
-const DOMAIN = '@test.ledgoryx.local';
+const DOMAIN = '@test.finoak.local';
 const PASSWORD = 'Correct-horse-42';
 const run = randomUUID().slice(0, 8);
 const email = (name: string) => `admin-${name}-${run}${DOMAIN}`;

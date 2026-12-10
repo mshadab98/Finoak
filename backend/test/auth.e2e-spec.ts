@@ -11,9 +11,9 @@ import { setupApp } from './../src/setup-app.js';
 
 /**
  * Full sign-up / sign-in / refresh / logout flow against the real database.
- * Test users use a unique @test.ledgoryx.local email and are deleted after.
+ * Test users use a unique @test.finoak.local email and are deleted after.
  */
-const DOMAIN = '@test.ledgoryx.local';
+const DOMAIN = '@test.finoak.local';
 const PASSWORD = 'Correct-horse-42';
 const run = randomUUID().slice(0, 8);
 const email = (name: string) => `${name}-${run}${DOMAIN}`;

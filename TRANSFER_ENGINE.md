@@ -1,4 +1,4 @@
-# Ledgoryx — Money Transfer Engine
+# Finoak — Money Transfer Engine
 
 How every money transfer works. **Mandatory design.** Any transfer code must follow this flow exactly. Related rules: 03, 04, 05, 06, 07, 08, 09, 10, 12, 13 in [CLAUDE.md](CLAUDE.md).
 

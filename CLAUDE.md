@@ -1,4 +1,4 @@
-# Ledgoryx — Strict Development Rules (FinTech)
+# Finoak — Strict Development Rules (FinTech)
 
 These rules are mandatory for every change in this project. Read and check them before starting any task. If a request conflicts with a rule, stop and raise it instead of proceeding.
 

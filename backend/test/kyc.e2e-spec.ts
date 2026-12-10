@@ -12,7 +12,7 @@ import { DataSource } from 'typeorm';
 import { AppModule } from './../src/app.module.js';
 import { setupApp } from './../src/setup-app.js';
 
-const DOMAIN = '@test.ledgoryx.local';
+const DOMAIN = '@test.finoak.local';
 const PASSWORD = 'Correct-horse-42';
 const run = randomUUID().slice(0, 8);
 const email = (name: string) => `kyc-${name}-${run}${DOMAIN}`;
@@ -76,7 +76,7 @@ describe('KYC (e2e)', () => {
   const validFields = { level: 'MIN', documentType: 'PAN', documentNumber: NUMBER };
 
   beforeAll(async () => {
-    storageDir = await mkdtemp(join(tmpdir(), 'ledgoryx-kyc-'));
+    storageDir = await mkdtemp(join(tmpdir(), 'finoak-kyc-'));
     process.env.KYC_STORAGE_DIR = storageDir;
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PasswordHasher)

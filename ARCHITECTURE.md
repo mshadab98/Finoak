@@ -1,6 +1,6 @@
-# Ledgoryx — System Architecture
+# Finoak — System Architecture
 
-![Ledgoryx architecture](docs/architecture.svg)
+![Finoak architecture](docs/architecture.svg)
 
 > Digital Banking & Payment Infrastructure Platform
 
@@ -11,7 +11,7 @@
 
 ## 1. System overview
 
-Ledgoryx simulates banking, wallets, merchant payments and developer integrations. It does not connect to real banking rails or process real money, card details or identity documents.
+Finoak simulates banking, wallets, merchant payments and developer integrations. It does not connect to real banking rails or process real money, card details or identity documents.
 
 ```mermaid
 flowchart TD
@@ -114,7 +114,7 @@ flowchart TD
 ```mermaid
 sequenceDiagram
     participant App as Merchant Backend
-    participant API as Ledgoryx API
+    participant API as Finoak API
     participant UI as Hosted Checkout
     participant DB as PostgreSQL Ledger
     participant W as Webhook Worker
@@ -153,7 +153,7 @@ Use UUID identifiers, snake_case database names, camelCase TypeScript properties
 ## 8. Repository structure
 
 ```text
-ledgoryx/
+finoak/
 ├── backend/
 │   ├── src/
 │   │   ├── config/

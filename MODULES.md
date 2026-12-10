@@ -1,4 +1,4 @@
-# Ledgoryx — Module Roadmap
+# Finoak — Module Roadmap
 
 Work rule: **one module at a time.** A module is complete only when its code is done, all tests pass (Rule 18) and it is pushed. Only then move to the next module.
 

@@ -9,7 +9,7 @@ import { DataSource } from 'typeorm';
 import { AppModule } from './../src/app.module.js';
 import { setupApp } from './../src/setup-app.js';
 
-const DOMAIN = '@test.ledgoryx.local';
+const DOMAIN = '@test.finoak.local';
 const PASSWORD = 'Correct-horse-42';
 const NEW_PASSWORD = 'Brand-new-pass-77';
 const run = randomUUID().slice(0, 8);

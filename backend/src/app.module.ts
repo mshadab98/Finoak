@@ -60,15 +60,15 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         accessToken: {
           key: config.getOrThrow<string>('auth.accessTokenSecret'),
           ttl: config.getOrThrow<Duration>('auth.accessTokenTtl'),
-          issuer: 'ledgoryx',
-          audience: 'ledgoryx-api',
+          issuer: 'finoak',
+          audience: 'finoak-api',
         },
         // MFA: Google Authenticator जैसे apps वाले 6 अंकों के codes
         mfa: {
           encryption: {
             keys: [config.getOrThrow<string>('auth.mfaEncryptionKey')],
           },
-          issuer: 'Ledgoryx',
+          issuer: 'Finoak',
         },
         refreshToken: {
           ttl: config.getOrThrow<Duration>('auth.refreshTokenTtl'),

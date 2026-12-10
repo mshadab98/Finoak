@@ -1,4 +1,4 @@
-# Ledgoryx — Portals (Frontend)
+# Finoak — Portals (Frontend)
 
 Four portals, each for a different type of user. The backend modules behind them are in [MODULES.md](MODULES.md).
 

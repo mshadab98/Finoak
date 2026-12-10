@@ -1,6 +1,6 @@
-# Ledgoryx
+# Finoak — Virtual Banking Sandbox
 
-Digital Banking & Payment Infrastructure Platform built with NestJS, TypeScript, PostgreSQL and a planned Next.js frontend.
+A virtual banking and payment infrastructure sandbox built with NestJS, TypeScript, PostgreSQL and a planned Next.js frontend.
 
 **Sandbox only:** virtual funds and synthetic identities. No real banking or payment processing. The project is under development; see [ARCHITECTURE.md](ARCHITECTURE.md) for planned modules and design.
 
@@ -17,7 +17,7 @@ cp .env.example .env
 Run these from the `backend` folder. Create a local PostgreSQL database using your existing local database role:
 
 ```bash
-createdb ledgoryx_db
+createdb finoak_db
 ```
 
 If the database already exists, skip creation. Set the actual local credentials in `backend/.env`:
@@ -25,14 +25,14 @@ If the database already exists, skip creation. Set the actual local credentials 
 ```env
 NODE_ENV=development
 PORT=4000
-APP_NAME=Ledgoryx
+APP_NAME=Finoak
 API_PREFIX=api/v1
 FRONTEND_URL=http://localhost:3000
 DB_HOST=localhost
 DB_PORT=5432
 DB_USERNAME=your_local_role
 DB_PASSWORD=your_local_password
-DB_DATABASE=ledgoryx_db
+DB_DATABASE=finoak_db
 ```
 
 Never commit `.env`. Use the actual local authentication configuration; a password may be unnecessary for some local installations.
@@ -85,7 +85,7 @@ npm run admin:grant-super -- you@example.com
 
 ## Mobile app (Flutter)
 
-[`ledgoryx_app/`](ledgoryx_app/) is the Flutter app for customers. It covers sign-in with two-step codes, identity (KYC) filing, security settings, signed-in devices and profile. It talks to every customer API built so far. See [ledgoryx_app/README.md](ledgoryx_app/README.md) for how to run it and for the security notes.
+[`finoak_app/`](finoak_app/) is the Flutter app for customers. It covers sign-in with two-step codes, identity (KYC) filing, security settings, signed-in devices and profile. It talks to every customer API built so far. See [finoak_app/README.md](finoak_app/README.md) for how to run it and for the security notes.
 
 Next: **Module 2 — Bank Accounts** (see [MODULES.md](MODULES.md)). Redis, workers, frontend and payment modules are planned, not required for the initial local setup.
 

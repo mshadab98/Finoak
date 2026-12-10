@@ -1,6 +1,6 @@
-# Ledgoryx — Payment Gateway Integration
+# Finoak — Payment Gateway Integration
 
-How other websites and apps (for example a school ERP, an e-commerce store or any external app) accept payments through Ledgoryx. **Design only. Code comes later**, together with modules 4 and 5 in [MODULES.md](MODULES.md).
+How other websites and apps (for example a school ERP, an e-commerce store or any external app) accept payments through Finoak. **Design only. Code comes later**, together with modules 4 and 5 in [MODULES.md](MODULES.md).
 
 All money is virtual (Rule 16). Money movement follows [TRANSFER_ENGINE.md](TRANSFER_ENGINE.md).
 
@@ -9,14 +9,14 @@ All money is virtual (Rule 16). Money movement follows [TRANSFER_ENGINE.md](TRAN
 ```
  External app (School ERP / e-commerce / any website)
    │
-   │  Frontend: Ledgoryx JS SDK (publishable key pk_...)
-   │  Backend:  Ledgoryx REST API (secret key sk_...)
+   │  Frontend: Finoak JS SDK (publishable key pk_...)
+   │  Backend:  Finoak REST API (secret key sk_...)
    ▼
- 1. Merchant BACKEND creates a Payment Intent  ──► Ledgoryx API
+ 1. Merchant BACKEND creates a Payment Intent  ──► Finoak API
    ▼
- 2. Customer is sent to the Hosted Checkout page (checkout.ledgoryx)
+ 2. Customer is sent to the Hosted Checkout page (checkout.finoak)
    ▼
- 3. Customer logs in to Ledgoryx and pays (wallet / sandbox method)
+ 3. Customer logs in to Finoak and pays (wallet / sandbox method)
    ▼
  4. Ledger posting (atomic, double-entry)
    ▼
@@ -40,7 +40,7 @@ All money is virtual (Rule 16). Money movement follows [TRANSFER_ENGINE.md](TRAN
 - Test keys only work in sandbox. Live keys only work in live mode. They never mix.
 - Keys are never written to logs (Rule 12).
 
-## 2. Create a Payment Intent (merchant backend → Ledgoryx)
+## 2. Create a Payment Intent (merchant backend → Finoak)
 
 ```
 POST /api/v1/payment-intents
@@ -66,11 +66,11 @@ Response: `{ id: "pi_...", status: "requires_payment", checkout_url, client_secr
 ## 3. Hosted Checkout page
 - The merchant redirects the customer to `checkout_url`, or opens it with the JS SDK:
   ```js
-  const ledgoryx = Ledgoryx('pk_test_xxx');
-  ledgoryx.redirectToCheckout({ clientSecret });
+  const finoak = Finoak('pk_test_xxx');
+  finoak.redirectToCheckout({ clientSecret });
   ```
 - The page shows the merchant name, the amount and the description, which are **read from our DB** and never taken from the URL.
-- The customer logs in with their Ledgoryx account (plus MFA/OTP for larger amounts) and confirms.
+- The customer logs in with their Finoak account (plus MFA/OTP for larger amounts) and confirms.
 - The card or bank details never touch the merchant's site. They never handle payment data.
 
 ## 4. Sandbox payments
@@ -84,7 +84,7 @@ This runs through the [TRANSFER_ENGINE.md](TRANSFER_ENGINE.md) flow inside one a
 ```
 Debit   Customer wallet                ₹1500.00
 Credit  Merchant pending balance       ₹1470.00
-Credit  Ledgoryx fee revenue           ₹  30.00   (example 2% fee)
+Credit  Finoak fee revenue           ₹  30.00   (example 2% fee)
                                        ─────────
         Total debit = Total credit     (Rule 05)
 ```
@@ -102,8 +102,8 @@ Events: `payment_intent.succeeded`, `payment_intent.failed`, `payment_intent.exp
 
 Headers sent:
 ```
-Ledgoryx-Signature: t=1765300000,v1=<HMAC-SHA256(whsec, t + "." + raw_body)>
-Ledgoryx-Event-Id: evt_...
+Finoak-Signature: t=1765300000,v1=<HMAC-SHA256(whsec, t + "." + raw_body)>
+Finoak-Event-Id: evt_...
 ```
 
 **The merchant must:**
@@ -112,7 +112,7 @@ Ledgoryx-Event-Id: evt_...
 3. Ignore an `event_id` it has already processed. Retries can send the same event again.
 4. Reply 2xx quickly and do heavy work afterwards.
 
-**Ledgoryx side:**
+**Finoak side:**
 - Webhooks are sent by a background worker from the outbox. They are never sent inside the money transaction.
 - Failed deliveries are retried with exponential backoff (for example 1m, 5m, 30m, 2h, 6h, up to 24h), then marked as failed.
 - Every delivery attempt is logged and visible in the Developer Portal (webhook logs). Manual resend is possible.

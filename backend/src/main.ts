@@ -22,8 +22,8 @@ async function bootstrap() {
     const document = SwaggerModule.createDocument(
       app,
       new DocumentBuilder()
-        .setTitle('Ledgoryx API')
-        .setDescription('Ledgoryx fintech backend (virtual money only)')
+        .setTitle('Finoak API — Virtual Banking Sandbox')
+        .setDescription('Finoak fintech backend (virtual money only)')
         .setVersion('1.0')
         .addBearerAuth()
         .build(),
@@ -33,7 +33,7 @@ async function bootstrap() {
 
   await app.listen(port);
   Logger.log(
-    `Ledgoryx API running on port ${port} (/${apiPrefix})`,
+    `Finoak API running on port ${port} (/${apiPrefix})`,
     'Bootstrap',
   );
 }

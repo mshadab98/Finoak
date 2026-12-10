@@ -1,4 +1,4 @@
-# Ledgoryx — Database Schema (Design)
+# Finoak — Database Schema (Design)
 
 PostgreSQL. **Design only.** Each table is created through a migration (Rule 11) when its module is built. Related docs: [MODULES.md](MODULES.md), [TRANSFER_ENGINE.md](TRANSFER_ENGINE.md), [PAYMENT_GATEWAY.md](PAYMENT_GATEWAY.md).
 
@@ -145,6 +145,6 @@ PostgreSQL. **Design only.** Each table is created through a migration (Rule 11)
 **Total: 43 tables** (proposal had 37: −1 `wallets`, +7 new).
 
 ## Separate DB roles (recommended)
-- `ledgoryx_migrator`: owns the schema and runs migrations only.
-- `ledgoryx_app`: the role the app uses. It has **no UPDATE/DELETE** on the 🔒 tables and no DDL.
-- `ledgoryx_readonly`: for reports and analytics.
+- `finoak_migrator`: owns the schema and runs migrations only.
+- `finoak_app`: the role the app uses. It has **no UPDATE/DELETE** on the 🔒 tables and no DDL.
+- `finoak_readonly`: for reports and analytics.
