@@ -121,7 +121,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return AutofillGroup(
       child: AuthScaffold(
         eyebrow: 'Welcome back',
-        title: 'Welcome Back 👋',
+        title: 'Welcome Back',
         subtitle: 'Sign in to your account',
         dark: true,
         bottom: TextButton(
