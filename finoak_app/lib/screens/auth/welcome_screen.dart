@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import '../../state/app_state.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets/brand.dart';
 import '../../ui/widgets/lx_button.dart';
@@ -37,7 +38,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     }
   }
 
+  /// आगे बढ़ते ही परिचय को "देखा हुआ" मान लो।
   void _go(Widget screen) {
+    AppScope.read(context).markOnboardingSeen();
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
   }
 

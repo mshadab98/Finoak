@@ -126,9 +126,16 @@ class _LoginScreenState extends State<LoginScreen> {
         dark: true,
         bottom: TextButton(
           onPressed: () {
-            Navigator.of(context).pushReplacement(
-              MaterialPageRoute(builder: (_) => const RegisterScreen()),
+            final NavigatorState navigator = Navigator.of(context);
+            final MaterialPageRoute<void> route = MaterialPageRoute(
+              builder: (_) => const RegisterScreen(),
             );
+            // Login सबसे नीचे (root) हो तो उसे हटाना नहीं — ऊपर खोलो
+            if (navigator.canPop()) {
+              navigator.pushReplacement(route);
+            } else {
+              navigator.push(route);
+            }
           },
           child: Text.rich(
             TextSpan(

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 import 'screens/auth/lock_screen.dart';
+import 'screens/auth/login_screen.dart';
 import 'screens/auth/welcome_screen.dart';
 import 'screens/home/home_shell.dart';
 import 'state/app_state.dart';
@@ -136,7 +137,12 @@ class _RootGateState extends State<_RootGate> {
       // अभी पता नहीं login है या नहीं — splash के नीचे खाली navy
       screen = const ColoredBox(color: Lx.ink);
     } else if (app.phase == AuthPhase.signedOut) {
-      screen = const WelcomeScreen();
+      // परिचय सिर्फ पहली बार; उसके बाद सीधा login
+      if (app.onboardingSeen) {
+        screen = const LoginScreen();
+      } else {
+        screen = const WelcomeScreen();
+      }
     } else if (app.phase == AuthPhase.locked) {
       screen = const LockScreen();
     } else {

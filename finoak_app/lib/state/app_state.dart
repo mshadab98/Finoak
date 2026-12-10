@@ -36,6 +36,9 @@ class AppState extends ChangeNotifier {
   String? signedOutReason;
 
   bool biometricLockEnabled = false;
+
+  /// परिचय वाली screens देख लीं? हाँ तो splash के बाद सीधा login।
+  bool onboardingSeen = false;
   DateTime? _wentToBackgroundAt;
 
   AppState({required this.api, required this.tokenStore}) {
@@ -51,6 +54,7 @@ class AppState extends ChangeNotifier {
   /// App खुलते ही: पुराना refresh token हो तो चुपचाप login बहाल करो।
   Future<void> restore() async {
     biometricLockEnabled = await tokenStore.readBiometricLock();
+    onboardingSeen = await tokenStore.readOnboardingSeen();
     final String? refreshToken = await client.readRefreshToken();
     if (refreshToken == null) {
       _setPhase(AuthPhase.signedOut);
@@ -198,6 +202,15 @@ class AppState extends ChangeNotifier {
         _setPhase(AuthPhase.locked);
       }
     }
+  }
+
+  /// परिचय पूरा हुआ — याद रखो (अगली बार नहीं दिखेगा)।
+  Future<void> markOnboardingSeen() async {
+    if (onboardingSeen) {
+      return;
+    }
+    onboardingSeen = true;
+    await tokenStore.saveOnboardingSeen();
   }
 
   void _setPhase(AuthPhase next) {
