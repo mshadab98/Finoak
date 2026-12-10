@@ -48,8 +48,8 @@ PostgreSQL. **Design only.** Each table is created through a migration (Rule 11)
 ## 2. KYC
 | Table | Key columns / notes |
 |---|---|
-| `kyc_requests` | **subject_type** (USER/MERCHANT), subject_id, level (MIN/FULL), status (PENDING/APPROVED/REJECTED), reviewed_by, reviewed_at, rejection_reason |
-| `kyc_documents` | kyc_request_id, doc_type, **storage_key** (file stored outside the DB, private bucket or local), file_sha256, number_encrypted, number_masked. Dummy documents only (Rule 16). |
+| `kyc_requests` ✅ | **subject_type** (USER/MERCHANT), subject_id, level (MIN/FULL), status (PENDING/APPROVED/REJECTED), reviewed_by (FK users), reviewed_at, rejection_reason. **One PENDING per subject** (partial unique index); CHECK keeps review fields consistent with status. |
+| `kyc_documents` ✅ | kyc_request_id, doc_type, **storage_key** (random name; file in a private local folder, never served directly), file_sha256, mime_type (detected from content), size_bytes (≤ 2 MB), number_encrypted (AES-256-GCM, bound to the document id), number_masked. Dummy documents only: numbers must start with `DUMMY-` (Rule 16). |
 
 ## 3. Banking
 | Table | Key columns / notes |

@@ -12,6 +12,7 @@ import { AppService } from './app.service.js';
 import appConfig from './config/app.config.js';
 import databaseConfig from './config/database.config.js';
 import authConfig from './config/auth.config.js';
+import kycConfig from './config/kyc.config.js';
 
 import { validateEnv } from './config/env.validation.js';
 
@@ -21,6 +22,7 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor.
 import { DatabaseModule } from './database/database.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { KycModule } from './modules/kyc/kyc.module.js';
 import { MfaModule } from './modules/mfa/mfa.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 
@@ -31,7 +33,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: '.env',
-      load: [appConfig, databaseConfig, authConfig],
+      load: [appConfig, databaseConfig, authConfig, kycConfig],
       validate: validateEnv,
     }),
 
@@ -84,6 +86,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AuthModule,
     UsersModule,
     MfaModule,
+    KycModule,
     AdminModule,
   ],
 

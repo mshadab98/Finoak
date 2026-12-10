@@ -79,7 +79,11 @@ npm run admin:grant-super -- you@example.com
 
 ✅ **Sessions & MFA complete:** TOTP authenticator (`/users/me/mfa`: status, enroll, confirm → one-time recovery codes, disable with password + code, regenerate codes), login asks for `mfaCode`/`recoveryCode` when enabled (`401 mfa_required`), and `/users/me/sessions` (list, revoke one, revoke all). Needs `MFA_ENCRYPTION_KEY` in `.env`.
 
-Next: **KYC Verification** (see [MODULES.md](MODULES.md)). Redis, workers, frontend and payment modules are planned, not required for the initial local setup.
+✅ **KYC Verification complete:** `POST /users/me/kyc` (multipart: level, documentType, dummy `documentNumber` like `DUMMY-ABCD1234`, PDF/PNG/JPEG file ≤ 2 MB), `GET /users/me/kyc`; admin `/admin/kyc` (list, details with masked number, file download, approve, reject with reason). Permissions `kyc:read` (SUPPORT, ADMIN, SUPER_ADMIN) and `kyc:review` (ADMIN, SUPER_ADMIN); nobody reviews their own KYC. Needs `KYC_ENCRYPTION_KEY` in `.env`.
+
+🎉 **Module 1 (Identity & Access) is complete.**
+
+Next: **Module 2 — Bank Accounts** (see [MODULES.md](MODULES.md)). Redis, workers, frontend and payment modules are planned, not required for the initial local setup.
 
 ## Project docs
 

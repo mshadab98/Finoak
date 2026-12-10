@@ -12,6 +12,7 @@ const valid = {
   FRONTEND_URL: 'http://localhost:3000',
   JWT_ACCESS_SECRET: 'a'.repeat(64),
   MFA_ENCRYPTION_KEY: 'b'.repeat(64),
+  KYC_ENCRYPTION_KEY: 'c'.repeat(64),
 };
 
 describe('validateEnv', () => {
@@ -87,6 +88,18 @@ describe('validateEnv', () => {
       validateEnv({
         ...valid,
         MFA_ENCRYPTION_KEY: 'change_me_generate_with_openssl_rand_base64_48',
+      }),
+    ).toThrow(/placeholder/);
+  });
+
+  it('requires a real KYC encryption key', () => {
+    expect(() => validateEnv({ ...valid, KYC_ENCRYPTION_KEY: 'short' })).toThrow(
+      /KYC_ENCRYPTION_KEY/,
+    );
+    expect(() =>
+      validateEnv({
+        ...valid,
+        KYC_ENCRYPTION_KEY: 'change_me_generate_with_openssl_rand_base64_48',
       }),
     ).toThrow(/placeholder/);
   });

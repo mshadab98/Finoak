@@ -83,6 +83,16 @@ export class EnvironmentVariables {
   @IsString()
   @MinLength(32)
   MFA_ENCRYPTION_KEY: string;
+
+  /** KYC document numbers को encrypt करने की key (कम से कम 32 अक्षर)। */
+  @IsString()
+  @MinLength(32)
+  KYC_ENCRYPTION_KEY: string;
+
+  /** Upload हुई KYC files का private folder। */
+  @IsOptional()
+  @IsString()
+  KYC_STORAGE_DIR?: string;
 }
 
 const PLACEHOLDER_SECRETS = new Set(['change_me', 'password', 'postgres', '']);
@@ -123,6 +133,13 @@ export function validateEnv(
   if (env.JWT_ACCESS_SECRET && env.JWT_ACCESS_SECRET.startsWith('change_me')) {
     problems.push(
       'JWT_ACCESS_SECRET: placeholder value, generate a real secret',
+    );
+  }
+
+  // KYC key अभी भी placeholder है?
+  if (env.KYC_ENCRYPTION_KEY && env.KYC_ENCRYPTION_KEY.startsWith('change_me')) {
+    problems.push(
+      'KYC_ENCRYPTION_KEY: placeholder value, generate a real secret',
     );
   }
 

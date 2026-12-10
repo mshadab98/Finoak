@@ -9,7 +9,7 @@ Status: ⬜ Not started · 🟡 In progress · ✅ Complete
 - ✅ Users
 - ✅ Roles & Permissions
 - ✅ Sessions & MFA
-- ⬜ KYC Verification
+- ✅ KYC Verification
 
 ## 2. Digital Banking
 - ⬜ Bank Accounts

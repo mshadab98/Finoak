@@ -7,3 +7,6 @@ coverage/
 *.log
 .DS_Store
 *.tsbuildinfo
+
+# Uploaded KYC files (dummy only, never commit)
+storage/
