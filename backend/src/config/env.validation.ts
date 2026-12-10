@@ -78,6 +78,11 @@ export class EnvironmentVariables {
   @IsString()
   @Matches(DURATION)
   JWT_REFRESH_EXPIRES_IN = '7d';
+
+  /** MFA secrets को encrypt करने की key (कम से कम 32 अक्षर)। */
+  @IsString()
+  @MinLength(32)
+  MFA_ENCRYPTION_KEY: string;
 }
 
 const PLACEHOLDER_SECRETS = new Set(['change_me', 'password', 'postgres', '']);
@@ -118,6 +123,13 @@ export function validateEnv(
   if (env.JWT_ACCESS_SECRET && env.JWT_ACCESS_SECRET.startsWith('change_me')) {
     problems.push(
       'JWT_ACCESS_SECRET: placeholder value, generate a real secret',
+    );
+  }
+
+  // MFA key अभी भी placeholder है?
+  if (env.MFA_ENCRYPTION_KEY && env.MFA_ENCRYPTION_KEY.startsWith('change_me')) {
+    problems.push(
+      'MFA_ENCRYPTION_KEY: placeholder value, generate a real secret',
     );
   }
 

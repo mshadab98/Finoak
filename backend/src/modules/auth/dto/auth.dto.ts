@@ -6,6 +6,8 @@ import {
   IsNotEmpty,
   IsString,
   Length,
+  IsOptional,
+  Matches,
   MaxLength,
 } from 'class-validator';
 
@@ -58,6 +60,20 @@ export class LoginDto {
   @IsNotEmpty()
   @MaxLength(128)
   password: string;
+
+  /** MFA चालू हो तो: authenticator app का 6 अंकों का code। */
+  @ApiProperty({ required: false, example: '123456' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[0-9]{6}$/, { message: 'mfaCode must be 6 digits' })
+  mfaCode?: string;
+
+  /** MFA चालू हो और फ़ोन पास न हो तो: एक recovery code (एक बार ही चलेगा)। */
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  recoveryCode?: string;
 }
 
 export class RefreshTokenDto {

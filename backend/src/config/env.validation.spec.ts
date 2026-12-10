@@ -11,6 +11,7 @@ const valid = {
   DB_DATABASE: 'ledgoryx_db',
   FRONTEND_URL: 'http://localhost:3000',
   JWT_ACCESS_SECRET: 'a'.repeat(64),
+  MFA_ENCRYPTION_KEY: 'b'.repeat(64),
 };
 
 describe('validateEnv', () => {
@@ -76,5 +77,17 @@ describe('validateEnv', () => {
     expect(() =>
       validateEnv({ ...valid, JWT_ACCESS_EXPIRES_IN: '15 minutes' }),
     ).toThrow(/JWT_ACCESS_EXPIRES_IN/);
+  });
+
+  it('requires an MFA encryption key of at least 32 characters', () => {
+    expect(() => validateEnv({ ...valid, MFA_ENCRYPTION_KEY: 'short' })).toThrow(
+      /MFA_ENCRYPTION_KEY/,
+    );
+    expect(() =>
+      validateEnv({
+        ...valid,
+        MFA_ENCRYPTION_KEY: 'change_me_generate_with_openssl_rand_base64_48',
+      }),
+    ).toThrow(/placeholder/);
   });
 });

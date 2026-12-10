@@ -59,8 +59,19 @@ export class AuthController {
       throw new UnauthorizedException('Invalid email or password');
     }
 
+    // MFA चालू हो तो code (या recovery code) भी चाहिए।
+    // न भेजा तो library 401 + error 'mfa_required' देती है।
+    const secondFactor: { code?: string; recoveryCode?: string } = {};
+    if (body.mfaCode !== undefined) {
+      secondFactor.code = body.mfaCode;
+    }
+    if (body.recoveryCode !== undefined) {
+      secondFactor.recoveryCode = body.recoveryCode;
+    }
+
     const tokens = await this.tokenService.issue(user.id, {
       method: 'password',
+      secondFactor: secondFactor,
     });
 
     return {

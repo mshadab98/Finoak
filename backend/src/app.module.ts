@@ -21,6 +21,7 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor.
 import { DatabaseModule } from './database/database.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { MfaModule } from './modules/mfa/mfa.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -60,6 +61,13 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
           issuer: 'ledgoryx',
           audience: 'ledgoryx-api',
         },
+        // MFA: Google Authenticator जैसे apps वाले 6 अंकों के codes
+        mfa: {
+          encryption: {
+            keys: [config.getOrThrow<string>('auth.mfaEncryptionKey')],
+          },
+          issuer: 'Ledgoryx',
+        },
         refreshToken: {
           ttl: config.getOrThrow<Duration>('auth.refreshTokenTtl'),
           absoluteTtl: config.getOrThrow<Duration>(
@@ -75,6 +83,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
     AuthModule,
     UsersModule,
+    MfaModule,
     AdminModule,
   ],
 

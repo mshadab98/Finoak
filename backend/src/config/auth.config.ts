@@ -7,4 +7,6 @@ export default registerAs('auth', () => ({
   refreshTokenTtl: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
   /** Absolute max life of a sign-in, however often it refreshes. */
   refreshTokenAbsoluteTtl: '30d',
+  /** MFA (TOTP) secrets इसी key से encrypt होते हैं। */
+  mfaEncryptionKey: process.env.MFA_ENCRYPTION_KEY,
 }));

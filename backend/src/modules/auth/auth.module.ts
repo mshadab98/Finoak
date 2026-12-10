@@ -11,6 +11,8 @@ import {
   RefreshTokenRevocation,
 } from './entities/refresh-token.entity.js';
 import { JwtAuth } from './jwt-auth.provider.js';
+import { SessionsController } from './sessions/sessions.controller.js';
+import { SessionsService } from './sessions/sessions.service.js';
 import { TypeOrmRefreshTokenStore } from './typeorm-refresh-token.store.js';
 
 /**
@@ -28,7 +30,12 @@ import { TypeOrmRefreshTokenStore } from './typeorm-refresh-token.store.js';
       RefreshTokenRevocation,
     ]),
   ],
-  controllers: [AuthController],
-  providers: [CredentialsService, JwtAuth, TypeOrmRefreshTokenStore],
+  controllers: [AuthController, SessionsController],
+  providers: [
+    CredentialsService,
+    JwtAuth,
+    TypeOrmRefreshTokenStore,
+    SessionsService,
+  ],
 })
 export class AuthModule {}

@@ -77,7 +77,9 @@ Use an isolated database for database integration tests.
 npm run admin:grant-super -- you@example.com
 ```
 
-Next: **Sessions & MFA** (see [MODULES.md](MODULES.md)). Redis, workers, frontend and payment modules are planned, not required for the initial local setup.
+✅ **Sessions & MFA complete:** TOTP authenticator (`/users/me/mfa`: status, enroll, confirm → one-time recovery codes, disable with password + code, regenerate codes), login asks for `mfaCode`/`recoveryCode` when enabled (`401 mfa_required`), and `/users/me/sessions` (list, revoke one, revoke all). Needs `MFA_ENCRYPTION_KEY` in `.env`.
+
+Next: **KYC Verification** (see [MODULES.md](MODULES.md)). Redis, workers, frontend and payment modules are planned, not required for the initial local setup.
 
 ## Project docs
 

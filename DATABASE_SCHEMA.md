@@ -39,7 +39,9 @@ PostgreSQL. **Design only.** Each table is created through a migration (Rule 11)
 | `role_permissions` ✅ | role_id, permission_id. Unique on the pair. |
 | `refresh_tokens` ✅ | **id = SHA-256 of the token** (token never stored), family_id, user_id, expires_at, family_expires_at, used_at (single use, rotation), claims |
 | `refresh_token_revocations` ✅ | family_id, user_id, revoked_at. A revoked sign-in stays revoked, including tokens saved later (theft detection) |
-| ➕ `mfa_factors` | user_id, type (TOTP/SMS_OTP), secret_encrypted, verified_at, disabled_at |
+| ✅ `mfa_totp` | user_id (PK), secret (AES-256-GCM encrypted), confirmed, pending_secret, last_used_step (replay protection) |
+| ✅ `mfa_recovery_codes` | user_id + code_hash (PK); slow hash, deleted when used |
+| ✅ `mfa_failures` | id, user_id, at_ms — wrong-code lockout window |
 | ➕ `auth_tokens` | user_id, purpose (EMAIL_VERIFY/PASSWORD_RESET/OTP), **token_hash**, expires_at, used_at. Single-use. |
 | ➕ `login_attempts` ✅ | email_hash, ip, success, created_at. Used for brute-force detection and lockout. |
 
@@ -127,7 +129,7 @@ PostgreSQL. **Design only.** Each table is created through a migration (Rule 11)
 | Change | Why |
 |---|---|
 | ➖ `wallets` merged into `accounts.type` | Single source for account and balance data, fewer bugs |
-| ➕ `mfa_factors`, `auth_tokens`, `login_attempts` | MFA, password reset or verification, brute-force protection |
+| ✅ `mfa_totp`/`mfa_recovery_codes`/`mfa_failures`, ➕ `auth_tokens`, ✅ `login_attempts` | MFA, password reset or verification, brute-force protection |
 | ➕ `invoice_items`, `subscription_plans` | Invoices need line items, subscriptions need plans |
 | ➕ `webhook_events` | Stable event_id for retries and merchant dedupe |
 | ➕ `api_request_logs` | Developer Portal analytics and debugging (Portals spec) |
