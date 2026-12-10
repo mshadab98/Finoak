@@ -1,5 +1,6 @@
 import { Module, ValidationPipe } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { AuthenticationModule, type Duration } from '@nestjs/authentication';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { createObserveModule } from '@nestjs/observe';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
@@ -9,6 +10,7 @@ import { AppService } from './app.service.js';
 
 import appConfig from './config/app.config.js';
 import databaseConfig from './config/database.config.js';
+import authConfig from './config/auth.config.js';
 
 import { validateEnv } from './config/env.validation.js';
 
@@ -16,6 +18,7 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor.js';
 
 import { DatabaseModule } from './database/database.module.js';
+import { AuthModule } from './modules/auth/auth.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -24,7 +27,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: '.env',
-      load: [appConfig, databaseConfig],
+      load: [appConfig, databaseConfig, authConfig],
       validate: validateEnv,
     }),
 
@@ -43,6 +46,27 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     }),
 
     DatabaseModule,
+
+    // Global guard: every route needs a valid access token unless @Public().
+    AuthenticationModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        accessToken: {
+          key: config.getOrThrow<string>('auth.accessTokenSecret'),
+          ttl: config.getOrThrow<Duration>('auth.accessTokenTtl'),
+          issuer: 'ledgoryx',
+          audience: 'ledgoryx-api',
+        },
+        refreshToken: {
+          ttl: config.getOrThrow<Duration>('auth.refreshTokenTtl'),
+          absoluteTtl: config.getOrThrow<Duration>(
+            'auth.refreshTokenAbsoluteTtl',
+          ),
+        },
+      }),
+    }),
+
+    AuthModule,
   ],
 
   controllers: [AppController],

@@ -5,7 +5,7 @@ Work rule: **one module at a time.** A module is complete only when its code is 
 Status: ⬜ Not started · 🟡 In progress · ✅ Complete
 
 ## 1. Identity & Access Management
-- ⬜ Authentication
+- ✅ Authentication
 - ⬜ Users
 - ⬜ Roles & Permissions
 - ⬜ Sessions & MFA

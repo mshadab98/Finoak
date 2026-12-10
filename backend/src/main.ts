@@ -32,6 +32,9 @@ async function bootstrap() {
   }
 
   await app.listen(port);
-  Logger.log(`Ledgoryx API running on port ${port} (/${apiPrefix})`, 'Bootstrap');
+  Logger.log(
+    `Ledgoryx API running on port ${port} (/${apiPrefix})`,
+    'Bootstrap',
+  );
 }
 await bootstrap();

@@ -78,7 +78,10 @@ describe('HttpExceptionFilter', () => {
     filter.catch(new HttpException('Too many requests', 429), host);
 
     expect(json).toHaveBeenCalledWith(
-      expect.objectContaining({ statusCode: 429, message: 'Too many requests' }),
+      expect.objectContaining({
+        statusCode: 429,
+        message: 'Too many requests',
+      }),
     );
   });
 

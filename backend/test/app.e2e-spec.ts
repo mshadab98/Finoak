@@ -1,4 +1,11 @@
-import { Body, Controller, INestApplication, Module, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  INestApplication,
+  Module,
+  Post,
+} from '@nestjs/common';
+import { Public } from '@nestjs/authentication';
 import { Test, TestingModule } from '@nestjs/testing';
 import { IsInt, IsPositive, IsString } from 'class-validator';
 import request from 'supertest';
@@ -16,6 +23,7 @@ class TestTransferDto {
   amountMinor: number;
 }
 
+@Public()
 @Controller('test-validation')
 class TestValidationController {
   @Post()

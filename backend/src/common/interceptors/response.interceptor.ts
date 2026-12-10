@@ -23,9 +23,10 @@ export interface SuccessResponseBody<T> {
  * so `data` is always present in the JSON.
  */
 @Injectable()
-export class ResponseInterceptor<T>
-  implements NestInterceptor<T, SuccessResponseBody<T | null> | StreamableFile>
-{
+export class ResponseInterceptor<T> implements NestInterceptor<
+  T,
+  SuccessResponseBody<T | null> | StreamableFile
+> {
   intercept(
     context: ExecutionContext,
     next: CallHandler<T>,

@@ -10,6 +10,7 @@ const valid = {
   DB_PASSWORD: 'super-secret-value',
   DB_DATABASE: 'ledgoryx_db',
   FRONTEND_URL: 'http://localhost:3000',
+  JWT_ACCESS_SECRET: 'a'.repeat(64),
 };
 
 describe('validateEnv', () => {
@@ -38,7 +39,11 @@ describe('validateEnv', () => {
 
   it('rejects placeholder DB password in production', () => {
     expect(() =>
-      validateEnv({ ...valid, NODE_ENV: 'production', DB_PASSWORD: 'change_me' }),
+      validateEnv({
+        ...valid,
+        NODE_ENV: 'production',
+        DB_PASSWORD: 'change_me',
+      }),
     ).toThrow(/placeholder/);
   });
 
@@ -48,5 +53,28 @@ describe('validateEnv', () => {
     } catch (e) {
       expect((e as Error).message).not.toContain('super-secret-value');
     }
+  });
+
+  it('requires a JWT secret of at least 32 bytes', () => {
+    expect(() => validateEnv({ ...valid, JWT_ACCESS_SECRET: 'short' })).toThrow(
+      /JWT_ACCESS_SECRET/,
+    );
+    const { JWT_ACCESS_SECRET: _s, ...rest } = valid;
+    expect(() => validateEnv(rest)).toThrow(/JWT_ACCESS_SECRET/);
+  });
+
+  it('rejects the placeholder JWT secret', () => {
+    expect(() =>
+      validateEnv({
+        ...valid,
+        JWT_ACCESS_SECRET: 'change_me_generate_with_openssl_rand_base64_48',
+      }),
+    ).toThrow(/placeholder/);
+  });
+
+  it('rejects a bad token lifetime', () => {
+    expect(() =>
+      validateEnv({ ...valid, JWT_ACCESS_EXPIRES_IN: '15 minutes' }),
+    ).toThrow(/JWT_ACCESS_EXPIRES_IN/);
   });
 });

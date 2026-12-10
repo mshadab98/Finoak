@@ -65,7 +65,9 @@ Use an isolated database for database integration tests.
 
 ✅ **Foundation complete:** config + env validation, PostgreSQL + TypeORM migrations, global validation, exception filter, response envelope, Helmet, CORS, rate limiting, Swagger, first migration (`system_settings`).
 
-Next: **Module 1 — Authentication** (see [MODULES.md](MODULES.md)). Redis, workers, frontend and payment modules are planned, not required for the initial local setup.
+✅ **Authentication complete:** register, login, refresh-token rotation with theft detection, logout, `GET /auth/me`, global auth guard, account lockout, rate limits.
+
+Next: **Users** (see [MODULES.md](MODULES.md)). Redis, workers, frontend and payment modules are planned, not required for the initial local setup.
 
 ## Project docs
 

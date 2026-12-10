@@ -6,10 +6,15 @@ import {
   IsOptional,
   IsString,
   IsUrl,
+  Matches,
   Max,
   Min,
+  MinLength,
   validateSync,
 } from 'class-validator';
+
+/** e.g. 15m, 7d, 3600s */
+const DURATION = /^\d+[smhd]$/;
 
 export enum NodeEnv {
   Development = 'development',
@@ -60,6 +65,19 @@ export class EnvironmentVariables {
 
   @IsUrl({ require_tld: false })
   FRONTEND_URL = 'http://localhost:3000';
+
+  /** HS256 needs >= 32 bytes; 43 base64 chars = 32 bytes. */
+  @IsString()
+  @MinLength(43)
+  JWT_ACCESS_SECRET: string;
+
+  @IsString()
+  @Matches(DURATION)
+  JWT_ACCESS_EXPIRES_IN = '15m';
+
+  @IsString()
+  @Matches(DURATION)
+  JWT_REFRESH_EXPIRES_IN = '7d';
 }
 
 const PLACEHOLDER_SECRETS = new Set(['change_me', 'password', 'postgres', '']);
@@ -85,8 +103,16 @@ export function validateEnv(
     problems.push('DB_PASSWORD: placeholder value not allowed in production');
   }
 
+  if (env.JWT_ACCESS_SECRET?.startsWith('change_me')) {
+    problems.push(
+      'JWT_ACCESS_SECRET: placeholder value, generate a real secret',
+    );
+  }
+
   if (problems.length > 0) {
-    throw new Error(`Invalid environment configuration:\n- ${problems.join('\n- ')}`);
+    throw new Error(
+      `Invalid environment configuration:\n- ${problems.join('\n- ')}`,
+    );
   }
 
   return env;
