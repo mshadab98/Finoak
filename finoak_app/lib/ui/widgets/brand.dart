@@ -37,16 +37,16 @@ class BrandMark extends StatelessWidget {
 class _MarkPainter extends CustomPainter {
   /// सीधे "F" के कोने (0..1 में), घड़ी की दिशा में।
   static const List<List<double>> _points = [
-    [0.20, 0.14],
-    [0.90, 0.14],
-    [0.90, 0.33],
-    [0.40, 0.33],
-    [0.40, 0.44],
-    [0.74, 0.44],
-    [0.74, 0.61],
-    [0.40, 0.61],
-    [0.40, 0.86],
-    [0.20, 0.86],
+    [0.26, 0.16],
+    [0.86, 0.16],
+    [0.86, 0.29],
+    [0.39, 0.29],
+    [0.39, 0.45],
+    [0.72, 0.45],
+    [0.72, 0.57],
+    [0.39, 0.57],
+    [0.39, 0.84],
+    [0.26, 0.84],
   ];
 
   /// कितना तिरछा (italic) — ऊपर वाला हिस्सा दाईं ओर खिसकता है।
@@ -77,7 +77,7 @@ class _MarkPainter extends CustomPainter {
     final Paint soften = Paint()
       ..shader = shader
       ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.04
+      ..strokeWidth = w * 0.025
       ..strokeJoin = StrokeJoin.round;
     canvas.drawPath(letter, fill);
     canvas.drawPath(letter, soften);
@@ -107,9 +107,9 @@ class BrandLockup extends StatelessWidget {
           'Finoak',
           style: Lx.text(
             size,
-            weight: FontWeight.w800,
+            weight: FontWeight.w700,
             color: color,
-            spacing: -0.5,
+            spacing: -0.3,
           ),
         ),
       ],
