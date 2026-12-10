@@ -6,7 +6,7 @@ Status: ⬜ Not started · 🟡 In progress · ✅ Complete
 
 ## 1. Identity & Access Management
 - ✅ Authentication
-- ⬜ Users
+- ✅ Users
 - ⬜ Roles & Permissions
 - ⬜ Sessions & MFA
 - ⬜ KYC Verification

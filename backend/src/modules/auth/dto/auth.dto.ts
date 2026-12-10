@@ -1,13 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
+import { StrongPassword } from '../../../common/validators/strong-password.decorator.js';
 import {
   IsEmail,
   IsNotEmpty,
   IsString,
   Length,
-  Matches,
   MaxLength,
-  MinLength,
 } from 'class-validator';
 
 const normalizeEmail = ({ value }: { value: unknown }) =>
@@ -25,12 +24,7 @@ export class RegisterDto {
 
   /** Strength rules apply at sign-up only, never at sign-in. */
   @ApiProperty({ example: 'Correct-horse-42', minLength: 10, maxLength: 128 })
-  @IsString()
-  @MinLength(10)
-  @MaxLength(128)
-  @Matches(/[a-z]/, { message: 'password must contain a lowercase letter' })
-  @Matches(/[A-Z]/, { message: 'password must contain an uppercase letter' })
-  @Matches(/\d/, { message: 'password must contain a digit' })
+  @StrongPassword()
   password: string;
 
   @ApiProperty({ example: 'Asha Verma' })

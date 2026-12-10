@@ -67,7 +67,9 @@ Use an isolated database for database integration tests.
 
 ✅ **Authentication complete:** register, login, refresh-token rotation with theft detection, logout, `GET /auth/me`, global auth guard, account lockout, rate limits.
 
-Next: **Users** (see [MODULES.md](MODULES.md)). Redis, workers, frontend and payment modules are planned, not required for the initial local setup.
+✅ **Users complete:** `GET/PATCH /users/me` (own profile only), `POST /users/me/password` (current password required, signs out all sessions).
+
+Next: **Roles & Permissions** (see [MODULES.md](MODULES.md)). Redis, workers, frontend and payment modules are planned, not required for the initial local setup.
 
 ## Project docs
 

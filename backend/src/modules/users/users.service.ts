@@ -1,4 +1,8 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
 import { PublicUser, toPublicUser, User, UserStatus } from './user.entity.js';
@@ -84,5 +88,28 @@ export class UsersService {
 
   async updatePasswordHash(id: string, passwordHash: string): Promise<void> {
     await this.users.update({ id }, { passwordHash });
+  }
+
+  /** Password hash for an already signed-in user (password change). */
+  async findPasswordHashById(id: string): Promise<string | null> {
+    const user = await this.users
+      .createQueryBuilder('u')
+      .addSelect('u.passwordHash')
+      .where('u.id = :id', { id })
+      .getOne();
+    return user?.passwordHash ?? null;
+  }
+
+  async updateProfile(
+    id: string,
+    changes: { fullName: string },
+  ): Promise<PublicUser> {
+    const result = await this.users.update(
+      { id, status: UserStatus.Active },
+      { fullName: changes.fullName },
+    );
+    if (!result.affected) throw new NotFoundException('User not found');
+    const user = await this.users.findOneByOrFail({ id });
+    return toPublicUser(user);
   }
 }
