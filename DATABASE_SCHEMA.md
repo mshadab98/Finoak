@@ -54,14 +54,14 @@ PostgreSQL. **Design only.** Each table is created through a migration (Rule 11)
 ## 3. Banking
 | Table | Key columns / notes |
 |---|---|
-| `accounts` | user_id, **type (SAVINGS/WALLET/MERCHANT)**, account_number (unique, masked in the API), currency, status (ACTIVE/FROZEN/CLOSED), **ledger_account_id** (1:1) |
+| `accounts` ✅ | user_id, **type (SAVINGS/WALLET/MERCHANT)**, account_number (unique, masked in the API), currency, status (ACTIVE/FROZEN/CLOSED), **ledger_account_id** (1:1) |
 | ~~`wallets`~~ | **Merged into `accounts.type = WALLET`.** Two tables would mean two places to hold a balance, which leads to bugs. |
 | `beneficiaries` | owner_user_id, beneficiary_account_id or external details, nickname, status, **activated_at** (cooling period, for example 30 min before the first transfer) |
 
 ## 4. Financial Engine (core)
 | Table | Key columns / notes |
 |---|---|
-| `ledger_accounts` | code, name, **type (ASSET/LIABILITY/REVENUE/EXPENSE/EQUITY)**, currency, **balance BIGINT** (cached), **CHECK (balance >= 0)** for customer accounts, version. System accounts: platform fee revenue, settlement clearing, suspense. |
+| `ledger_accounts` ✅ (foundation: table + balance CHECK; entries in Module 3) | code, name, **type (ASSET/LIABILITY/REVENUE/EXPENSE/EQUITY)**, currency, **balance BIGINT** (cached), **CHECK (balance >= 0)** for customer accounts, version. System accounts: platform fee revenue, settlement clearing, suspense. |
 | `journal_entries` 🔒 | type (TRANSFER/PAYMENT/REFUND/SETTLEMENT/REVERSAL/ADJUSTMENT), reference_type, reference_id, **reverses_entry_id**, description, created_by, created_at |
 | `ledger_entries` 🔒 | journal_entry_id, ledger_account_id, **direction (DEBIT/CREDIT)**, **amount BIGINT CHECK (> 0)**, currency, balance_after, created_at |
 | `transactions` | Business-level record of a money movement: type, status, amount, currency, from_account_id, to_account_id, journal_entry_id, initiated_by, failure_reason |

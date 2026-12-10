@@ -164,7 +164,7 @@ describe('Admin / Roles & Permissions (e2e)', () => {
       const supportRole = res.body.data.find(
         (r: { code: string }) => r.code === 'SUPPORT',
       );
-      expect(supportRole.permissions).toEqual(['kyc:read', 'users:read']);
+      expect(supportRole.permissions).toEqual(['accounts:read', 'kyc:read', 'users:read']);
     });
   });
 

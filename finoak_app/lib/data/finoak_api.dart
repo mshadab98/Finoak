@@ -179,4 +179,31 @@ class FinoakApi {
     );
     return KycRequestInfo.fromJson(data as Map<String, dynamic>);
   }
+
+  // ================= Accounts =================
+
+  /// GET /users/me/accounts — number masked।
+  Future<List<BankAccount>> accounts() async {
+    final dynamic data = await client.get('/users/me/accounts');
+    final List<BankAccount> accounts = [];
+    for (final dynamic item in data as List<dynamic>) {
+      accounts.add(BankAccount.fromJson(item as Map<String, dynamic>));
+    }
+    return accounts;
+  }
+
+  /// GET /users/me/accounts/:id — पूरा number भी।
+  Future<BankAccount> account(String id) async {
+    final dynamic data = await client.get('/users/me/accounts/$id');
+    return BankAccount.fromJson(data as Map<String, dynamic>);
+  }
+
+  /// POST /users/me/accounts — SAVINGS या WALLET खोलो।
+  Future<BankAccount> openAccount(String type) async {
+    final dynamic data = await client.post(
+      '/users/me/accounts',
+      body: {'type': type},
+    );
+    return BankAccount.fromJson(data as Map<String, dynamic>);
+  }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../ui/theme.dart';
+import '../accounts/accounts_screen.dart';
 import '../profile/profile_screen.dart';
 import '../security/security_screen.dart';
 import 'home_screen.dart';
@@ -28,7 +29,8 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final List<Widget> pages = [
-      HomeScreen(onOpenSecurity: () => _select(1)),
+      HomeScreen(onOpenSecurity: () => _select(2)),
+      const AccountsScreen(),
       const SecurityScreen(),
       const ProfileScreen(),
     ];
@@ -67,16 +69,22 @@ class _HomeShellState extends State<HomeShell> {
                     onTap: () => _select(0),
                   ),
                   _NavItem(
-                    icon: Icons.shield_outlined,
-                    label: 'Security',
+                    icon: Icons.account_balance_wallet_outlined,
+                    label: 'Accounts',
                     selected: _tab == 1,
                     onTap: () => _select(1),
                   ),
                   _NavItem(
-                    icon: Icons.person_outline,
-                    label: 'Profile',
+                    icon: Icons.shield_outlined,
+                    label: 'Security',
                     selected: _tab == 2,
                     onTap: () => _select(2),
+                  ),
+                  _NavItem(
+                    icon: Icons.person_outline,
+                    label: 'Profile',
+                    selected: _tab == 3,
+                    onTap: () => _select(3),
                   ),
                 ],
               ),

@@ -20,6 +20,7 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor.js';
 
 import { DatabaseModule } from './database/database.module.js';
+import { AccountsModule } from './modules/accounts/accounts.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { KycModule } from './modules/kyc/kyc.module.js';
@@ -88,6 +89,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     MfaModule,
     KycModule,
     AdminModule,
+    AccountsModule,
   ],
 
   controllers: [AppController],

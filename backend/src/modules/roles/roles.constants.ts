@@ -17,6 +17,8 @@ export enum PermissionCode {
   RolesAssign = 'roles:assign',
   KycRead = 'kyc:read',
   KycReview = 'kyc:review',
+  AccountsRead = 'accounts:read',
+  AccountsManage = 'accounts:manage',
 }
 
 /** ये roles सिर्फ SUPER_ADMIN दे या हटा सकता है। */

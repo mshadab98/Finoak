@@ -224,3 +224,107 @@ class KycOverview {
     return [KycLevel.min, KycLevel.full];
   }
 }
+
+/// Account के प्रकार (backend से मेल खाते)।
+class AccountType {
+  static const String savings = 'SAVINGS';
+  static const String wallet = 'WALLET';
+  static const String merchant = 'MERCHANT';
+}
+
+/// Account की हालत।
+class AccountStatus {
+  static const String active = 'ACTIVE';
+  static const String frozen = 'FROZEN';
+  static const String closed = 'CLOSED';
+}
+
+/// एक bank account। Balance paise में, String में (कभी double नहीं — Rule 03)।
+class BankAccount {
+  final String id;
+  final String type;
+  final String accountNumberMasked;
+
+  /// पूरा number सिर्फ detail वाली call में आता है, list में null।
+  final String? accountNumber;
+  final String currency;
+  final String balanceMinor;
+  final String status;
+  final String? statusReason;
+  final DateTime? openedAt;
+  final DateTime? closedAt;
+
+  BankAccount({
+    required this.id,
+    required this.type,
+    required this.accountNumberMasked,
+    required this.accountNumber,
+    required this.currency,
+    required this.balanceMinor,
+    required this.status,
+    required this.statusReason,
+    required this.openedAt,
+    required this.closedAt,
+  });
+
+  factory BankAccount.fromJson(Map<String, dynamic> json) {
+    return BankAccount(
+      id: json['id'] as String,
+      type: json['type'] as String,
+      accountNumberMasked: json['accountNumberMasked'] as String,
+      accountNumber: json['accountNumber'] as String?,
+      currency: json['currency'] as String,
+      balanceMinor: json['balanceMinor'] as String,
+      status: json['status'] as String,
+      statusReason: json['statusReason'] as String?,
+      openedAt: parseDate(json['openedAt']),
+      closedAt: parseDate(json['closedAt']),
+    );
+  }
+
+  bool get isOpen {
+    return status != AccountStatus.closed;
+  }
+}
+
+/// Paise (string) → "₹1,23,456.78"। सिर्फ string/integer से, double कभी नहीं।
+String formatMinor(String minor, {String currency = 'INR'}) {
+  String digits = minor.trim();
+  bool negative = false;
+  if (digits.startsWith('-')) {
+    negative = true;
+    digits = digits.substring(1);
+  }
+  // कम से कम 3 अंक ताकि "5" → "0.05" बने
+  while (digits.length < 3) {
+    digits = '0$digits';
+  }
+  final String rupees = digits.substring(0, digits.length - 2);
+  final String paise = digits.substring(digits.length - 2);
+
+  // भारतीय तरीका: आख़िरी 3 अंक, फिर 2-2 के समूह
+  String grouped = rupees;
+  if (rupees.length > 3) {
+    final String lastThree = rupees.substring(rupees.length - 3);
+    String rest = rupees.substring(0, rupees.length - 3);
+    final List<String> groups = [];
+    while (rest.length > 2) {
+      groups.insert(0, rest.substring(rest.length - 2));
+      rest = rest.substring(0, rest.length - 2);
+    }
+    if (rest.isNotEmpty) {
+      groups.insert(0, rest);
+    }
+    grouped = '${groups.join(',')},$lastThree';
+  }
+
+  String symbol = '$currency ';
+  if (currency == 'INR') {
+    symbol = '₹';
+  }
+  String sign = '';
+  if (negative) {
+    sign = '-';
+  }
+  return '$sign$symbol$grouped.$paise';
+}

@@ -11,8 +11,8 @@ Status: ⬜ Not started · 🟡 In progress · ✅ Complete
 - ✅ Sessions & MFA
 - ✅ KYC Verification
 
-## 2. Digital Banking
-- ⬜ Bank Accounts
+## 2. Digital Banking (🟡 in progress)
+- ✅ Bank Accounts
 - ⬜ Digital Wallets
 - ⬜ Beneficiaries
 - ⬜ Money Transfers

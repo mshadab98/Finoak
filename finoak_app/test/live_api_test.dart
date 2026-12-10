@@ -120,6 +120,21 @@ void main() {
       expect(kyc.isPending, isTrue);
       expect(kyc.levelsAvailable, isEmpty);
 
+      // ---- Accounts: KYC (अभी pending) के बिना खोल नहीं सकते ----
+      expect(await api.accounts(), isEmpty);
+      await expectLater(
+        api.openAccount('WALLET'),
+        throwsA(isA<ApiError>().having((e) => e.statusCode, 'status', 403)),
+      );
+      await expectLater(
+        api.openAccount('MERCHANT'),
+        throwsA(isA<ApiError>().having((e) => e.statusCode, 'status', 400)),
+      );
+      await expectLater(
+        api.account('00000000-0000-4000-8000-000000000000'),
+        throwsA(isA<ApiError>().having((e) => e.statusCode, 'status', 404)),
+      );
+
       // ---- MFA ----
       await awayFromStepEdge();
       expect((await api.mfaStatus()).enrolled, isFalse);
