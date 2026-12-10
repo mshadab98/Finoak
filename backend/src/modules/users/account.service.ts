@@ -2,38 +2,50 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { PasswordHasher, TokenService } from '@nestjs/authentication';
 import { UsersService } from './users.service.js';
 
-/** Self-service account actions for the signed-in user. */
+/**
+ * Login किया हुआ user अपने account पर जो काम करता है।
+ */
 @Injectable()
 export class AccountService {
   constructor(
-    private readonly users: UsersService,
+    private readonly usersService: UsersService,
     private readonly passwordHasher: PasswordHasher,
-    private readonly tokens: TokenService,
+    private readonly tokenService: TokenService,
   ) {}
 
   /**
-   * Requires the current password (a stolen access token alone can't
-   * take over the account). Afterwards every sign-in of the user is
-   * revoked, so other devices must log in again with the new password.
+   * Password बदलना।
+   *  - पुराना password ज़रूरी है (सिर्फ चोरी हुए token से कोई account नहीं ले सकता)
+   *  - नया password पुराने जैसा नहीं हो सकता
+   *  - बदलने के बाद बाकी सारे devices logout हो जाते हैं
    */
   async changePassword(
     userId: string,
     currentPassword: string,
     newPassword: string,
   ): Promise<void> {
-    const hash = await this.users.findPasswordHashById(userId);
-    const valid = await this.passwordHasher.verify(currentPassword, hash);
-    if (!valid) throw new BadRequestException('Current password is incorrect');
+    // 1. पुराना password सही है?
+    const savedHash = await this.usersService.findPasswordHashById(userId);
+    const currentIsCorrect = await this.passwordHasher.verify(
+      currentPassword,
+      savedHash,
+    );
+    if (!currentIsCorrect) {
+      throw new BadRequestException('Current password is incorrect');
+    }
+
+    // 2. नया password पुराने से अलग हो
     if (currentPassword === newPassword) {
       throw new BadRequestException(
         'New password must be different from the current one',
       );
     }
 
-    await this.users.updatePasswordHash(
-      userId,
-      await this.passwordHasher.hash(newPassword),
-    );
-    await this.tokens.revokeAll(userId);
+    // 3. नया hash save करो
+    const newHash = await this.passwordHasher.hash(newPassword);
+    await this.usersService.updatePasswordHash(userId, newHash);
+
+    // 4. सारे devices से logout
+    await this.tokenService.revokeAll(userId);
   }
 }

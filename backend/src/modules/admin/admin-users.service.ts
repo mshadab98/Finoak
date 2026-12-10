@@ -9,12 +9,14 @@ import { AuthenticationContext, TokenService } from '@nestjs/authentication';
 import { AuthorizationService } from '@nestjs/authorization';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
+import { countUpdatedRows } from '../../common/utils/count-updated-rows.js';
 import { AdminPolicy } from '../roles/admin.policy.js';
 import { isRoleCode } from '../roles/roles.constants.js';
 import { RolesService } from '../roles/roles.service.js';
 import { UserStatus } from '../users/user.entity.js';
 import type { ListUsersQueryDto } from './dto/admin.dto.js';
 
+/** Admin को एक user जैसा दिखता है। */
 export interface AdminUserView {
   id: string;
   email: string;
@@ -27,7 +29,14 @@ export interface AdminUserView {
   createdAt: Date;
 }
 
-interface Row {
+/** Users की एक page, और अगली page का cursor (null = आखिरी page)। */
+export interface UserPage {
+  items: AdminUserView[];
+  nextCursor: string | null;
+}
+
+/** DB से आई एक row। */
+interface UserRow {
   id: string;
   email: string;
   full_name: string;
@@ -37,208 +46,285 @@ interface Row {
   locked_until: Date | null;
   last_login_at: Date | null;
   created_at: Date;
-  /** Exact DB timestamp (microseconds) for stable cursors. */
-  cursor_ts: string;
+  /** created_at का पूरा DB वाला text (microseconds तक), cursor के लिए। */
+  created_at_text: string;
 }
 
-const SELECT_USER = `
+/** User + उसके roles निकालने वाली query का शुरुआती हिस्सा। */
+const SELECT_USER_WITH_ROLES = `
   SELECT u.id, u.email, u.full_name, u.status, u.failed_login_count,
          u.locked_until, u.last_login_at, u.created_at,
-         u.created_at::text AS cursor_ts,
+         u.created_at::text AS created_at_text,
          array_remove(array_agg(r.code ORDER BY r.code), NULL) AS roles
     FROM users u
     LEFT JOIN user_roles ur ON ur.user_id = u.id
     LEFT JOIN roles r ON r.id = ur.role_id`;
 
 /**
- * Admin actions on users. Route-level permissions are checked by @Can()
- * on the controller; the record-level rules (not yourself, nobody above
- * you, privileged roles only by SUPER_ADMIN) are checked here against the
- * actual target user.
+ * Admin के users पर किए गए काम।
+ *
+ * Permission की जांच दो जगह होती है:
+ *  - controller पर @Can(): क्या admin के पास permission है?
+ *  - यहाँ authorize(): किस user पर action हो रहा है, उसे देखकर
+ *    (खुद पर नहीं, अपने से ऊपर वाले पर नहीं...)
  */
 @Injectable()
 export class AdminUsersService {
   private readonly logger = new Logger(AdminUsersService.name);
 
   constructor(
-    @InjectDataSource() private readonly db: DataSource,
-    private readonly context: AuthenticationContext,
-    private readonly authorization: AuthorizationService,
-    private readonly roles: RolesService,
-    private readonly tokens: TokenService,
+    @InjectDataSource() private readonly dataSource: DataSource,
+    private readonly authContext: AuthenticationContext,
+    private readonly authorizationService: AuthorizationService,
+    private readonly rolesService: RolesService,
+    private readonly tokenService: TokenService,
   ) {}
 
-  async list(
-    query: ListUsersQueryDto,
-  ): Promise<{ items: AdminUserView[]; nextCursor: string | null }> {
-    const params: unknown[] = [];
-    const where: string[] = [];
+  /**
+   * Users की list, नए से पुराने क्रम में, pages में।
+   * email और status से filter कर सकते हैं।
+   */
+  async list(query: ListUsersQueryDto): Promise<UserPage> {
+    const conditions: string[] = [];
+    const values: unknown[] = [];
+
+    // Filter: status
     if (query.status) {
-      params.push(query.status);
-      where.push(`u.status = $${params.length}`);
+      values.push(query.status);
+      conditions.push(`u.status = $${values.length}`);
     }
+
+    // Filter: email में ये text हो
     if (query.email) {
-      params.push(`%${escapeLike(query.email.toLowerCase())}%`);
-      where.push(`u.email LIKE $${params.length}`);
+      const searchText = escapeLikeText(query.email.toLowerCase());
+      values.push(`%${searchText}%`);
+      conditions.push(`u.email LIKE $${values.length}`);
     }
+
+    // Cursor: पिछली page के आखिरी user के बाद से शुरू करो
     if (query.cursor) {
-      const c = decodeCursor(query.cursor);
-      params.push(c.createdAt, c.id);
-      where.push(
-        `(u.created_at, u.id) < ($${params.length - 1}::timestamptz, $${params.length}::uuid)`,
+      const cursor = decodeCursor(query.cursor);
+      values.push(cursor.createdAt);
+      const createdAtParam = values.length;
+      values.push(cursor.id);
+      const idParam = values.length;
+      conditions.push(
+        `(u.created_at, u.id) < ($${createdAtParam}::timestamptz, $${idParam}::uuid)`,
       );
     }
-    params.push(query.limit + 1);
-    const rows: Row[] = await this.db.query(
-      `${SELECT_USER}
-        ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+
+    let whereClause = '';
+    if (conditions.length > 0) {
+      whereClause = 'WHERE ' + conditions.join(' AND ');
+    }
+
+    // एक row ज़्यादा मांगो — मिल जाए तो पता चलता है कि अगली page है
+    values.push(query.limit + 1);
+    const limitParam = values.length;
+
+    const rows: UserRow[] = await this.dataSource.query(
+      `${SELECT_USER_WITH_ROLES}
+        ${whereClause}
         GROUP BY u.id
         ORDER BY u.created_at DESC, u.id DESC
-        LIMIT $${params.length}`,
-      params,
+        LIMIT $${limitParam}`,
+      values,
     );
-    const page = rows.slice(0, query.limit);
-    const last = page[page.length - 1];
-    return {
-      items: page.map(toView),
-      nextCursor:
-        rows.length > query.limit && last
-          ? encodeCursor(last.cursor_ts, last.id)
-          : null,
-    };
+
+    const hasNextPage = rows.length > query.limit;
+    const pageRows = rows.slice(0, query.limit);
+
+    const items: AdminUserView[] = [];
+    for (const row of pageRows) {
+      items.push(toAdminView(row));
+    }
+
+    let nextCursor: string | null = null;
+    if (hasNextPage) {
+      const lastRow = pageRows[pageRows.length - 1];
+      nextCursor = encodeCursor(lastRow.created_at_text, lastRow.id);
+    }
+
+    return { items: items, nextCursor: nextCursor };
   }
 
-  async get(id: string): Promise<AdminUserView> {
-    const rows: Row[] = await this.db.query(
-      `${SELECT_USER} WHERE u.id = $1 GROUP BY u.id`,
-      [id],
+  /** एक user की details। न मिले तो 404। */
+  async get(userId: string): Promise<AdminUserView> {
+    const rows: UserRow[] = await this.dataSource.query(
+      `${SELECT_USER_WITH_ROLES} WHERE u.id = $1 GROUP BY u.id`,
+      [userId],
     );
-    if (!rows[0]) throw new NotFoundException('User not found');
-    return toView(rows[0]);
+
+    if (rows.length === 0) {
+      throw new NotFoundException('User not found');
+    }
+    return toAdminView(rows[0]);
   }
 
-  /** Blocks the user and signs them out everywhere. */
-  async block(id: string): Promise<AdminUserView> {
-    const actor = this.context.requireUser();
-    const target = await this.get(id);
-    await this.authorization.authorize(AdminPolicy, 'blockUser', actor, target);
+  /** User को block करो, और उसके सारे devices logout करो। */
+  async block(userId: string): Promise<AdminUserView> {
+    const admin = this.authContext.requireUser();
+    const target = await this.get(userId);
 
-    // Conditional write: only an ACTIVE user can be blocked.
-    const rows: unknown[] = await this.db.query(
+    // क्या ये admin इस user को block कर सकता है? नहीं तो 403
+    await this.authorizationService.authorize(
+      AdminPolicy,
+      'blockUser',
+      admin,
+      target,
+    );
+
+    // सिर्फ ACTIVE user ही block हो सकता है
+    const result: unknown[] = await this.dataSource.query(
       `UPDATE users SET status = 'BLOCKED', updated_at = now(), version = version + 1
         WHERE id = $1 AND status = 'ACTIVE' RETURNING id`,
-      [id],
+      [userId],
     );
-    if (affected(rows) === 0) {
+    if (countUpdatedRows(result) === 0) {
       throw new ConflictException('Only an active user can be blocked');
     }
-    await this.tokens.revokeAll(id);
-    this.logger.log(`user ${actor.id} blocked user ${id}`);
-    return this.get(id);
+
+    await this.tokenService.revokeAll(userId);
+
+    this.logger.log(`user ${admin.id} blocked user ${userId}`);
+    return this.get(userId);
   }
 
-  /** Unblocks and clears any login lockout. */
-  async unblock(id: string): Promise<AdminUserView> {
-    const actor = this.context.requireUser();
-    const target = await this.get(id);
-    await this.authorization.authorize(AdminPolicy, 'blockUser', actor, target);
+  /** User को unblock करो, और login lock भी साफ़ करो। */
+  async unblock(userId: string): Promise<AdminUserView> {
+    const admin = this.authContext.requireUser();
+    const target = await this.get(userId);
 
-    const rows: unknown[] = await this.db.query(
+    await this.authorizationService.authorize(
+      AdminPolicy,
+      'blockUser',
+      admin,
+      target,
+    );
+
+    // सिर्फ BLOCKED user ही unblock हो सकता है
+    const result: unknown[] = await this.dataSource.query(
       `UPDATE users SET status = 'ACTIVE', failed_login_count = 0, locked_until = NULL,
               updated_at = now(), version = version + 1
         WHERE id = $1 AND status = 'BLOCKED' RETURNING id`,
-      [id],
+      [userId],
     );
-    if (affected(rows) === 0) {
+    if (countUpdatedRows(result) === 0) {
       throw new ConflictException('Only a blocked user can be unblocked');
     }
-    this.logger.log(`user ${actor.id} unblocked user ${id}`);
-    return this.get(id);
+
+    this.logger.log(`user ${admin.id} unblocked user ${userId}`);
+    return this.get(userId);
   }
 
-  async assignRole(id: string, roleCode: string): Promise<AdminUserView> {
-    const actor = this.context.requireUser();
-    const code = parseRole(roleCode);
-    const target = await this.get(id);
-    await this.authorization.authorize(
+  /** User को role दो। */
+  async assignRole(userId: string, roleCode: string): Promise<AdminUserView> {
+    const admin = this.authContext.requireUser();
+    checkRoleExists(roleCode);
+    const target = await this.get(userId);
+
+    await this.authorizationService.authorize(
       AdminPolicy,
       'changeRole',
-      actor,
+      admin,
       target,
-      code,
+      roleCode,
     );
-    await this.roles.assignRole(id, code, actor.id);
-    this.logger.log(`user ${actor.id} granted ${code} to user ${id}`);
-    return this.get(id);
+
+    await this.rolesService.assignRole(userId, roleCode, admin.id);
+
+    this.logger.log(`user ${admin.id} granted ${roleCode} to user ${userId}`);
+    return this.get(userId);
   }
 
-  async removeRole(id: string, roleCode: string): Promise<AdminUserView> {
-    const actor = this.context.requireUser();
-    const code = parseRole(roleCode);
-    const target = await this.get(id);
-    await this.authorization.authorize(
+  /** User से role हटाओ। */
+  async removeRole(userId: string, roleCode: string): Promise<AdminUserView> {
+    const admin = this.authContext.requireUser();
+    checkRoleExists(roleCode);
+    const target = await this.get(userId);
+
+    await this.authorizationService.authorize(
       AdminPolicy,
       'changeRole',
-      actor,
+      admin,
       target,
-      code,
+      roleCode,
     );
-    await this.roles.removeRole(id, code);
-    this.logger.log(`user ${actor.id} removed ${code} from user ${id}`);
-    return this.get(id);
+
+    await this.rolesService.removeRole(userId, roleCode);
+
+    this.logger.log(`user ${admin.id} removed ${roleCode} from user ${userId}`);
+    return this.get(userId);
   }
 }
 
-function parseRole(value: string): string {
-  if (!isRoleCode(value)) throw new BadRequestException('Unknown role');
-  return value;
+// ---------- छोटे helper functions ----------
+
+/** Role का नाम गलत हो तो 400। */
+function checkRoleExists(roleCode: string): void {
+  if (!isRoleCode(roleCode)) {
+    throw new BadRequestException('Unknown role');
+  }
 }
 
-function toView(r: Row): AdminUserView {
+/** DB row → admin को दिखने वाला object। */
+function toAdminView(row: UserRow): AdminUserView {
+  let roles: string[] = [];
+  if (row.roles) {
+    roles = row.roles;
+  }
+
   return {
-    id: r.id,
-    email: r.email,
-    fullName: r.full_name,
-    status: r.status,
-    roles: r.roles ?? [],
-    failedLoginCount: r.failed_login_count,
-    lockedUntil: r.locked_until,
-    lastLoginAt: r.last_login_at,
-    createdAt: r.created_at,
+    id: row.id,
+    email: row.email,
+    fullName: row.full_name,
+    status: row.status,
+    roles: roles,
+    failedLoginCount: row.failed_login_count,
+    lockedUntil: row.locked_until,
+    lastLoginAt: row.last_login_at,
+    createdAt: row.created_at,
   };
 }
 
-function encodeCursor(createdAt: string, id: string): string {
-  return Buffer.from(`${createdAt}|${id}`).toString('base64url');
+/** Cursor बनाओ: "समय|id" को base64 में। */
+function encodeCursor(createdAt: string, userId: string): string {
+  const plainText = createdAt + '|' + userId;
+  return Buffer.from(plainText).toString('base64url');
 }
 
+/** Cursor पढ़ो। गड़बड़ हो तो 400। */
 function decodeCursor(cursor: string): { createdAt: string; id: string } {
-  const [createdAt, id] = Buffer.from(cursor, 'base64url')
-    .toString('utf8')
-    .split('|');
-  if (
-    !createdAt ||
-    !id ||
-    Number.isNaN(Date.parse(createdAt)) ||
-    !/^[0-9a-f-]{36}$/i.test(id)
-  ) {
+  const plainText = Buffer.from(cursor, 'base64url').toString('utf8');
+  const parts = plainText.split('|');
+  const createdAt = parts[0];
+  const userId = parts[1];
+
+  if (!createdAt || !userId) {
     throw new BadRequestException('Invalid cursor');
   }
-  return { createdAt, id };
-}
-
-function escapeLike(value: string): string {
-  return value.replace(/[\\%_]/g, (c) => `\\${c}`);
-}
-
-/** pg returns [rows, count] for UPDATE ... RETURNING through TypeORM. */
-function affected(result: unknown[]): number {
-  if (
-    result.length === 2 &&
-    Array.isArray(result[0]) &&
-    typeof result[1] === 'number'
-  ) {
-    return result[1];
+  if (Number.isNaN(Date.parse(createdAt))) {
+    throw new BadRequestException('Invalid cursor');
   }
-  return result.length;
+  const uuidPattern = /^[0-9a-f-]{36}$/i;
+  if (!uuidPattern.test(userId)) {
+    throw new BadRequestException('Invalid cursor');
+  }
+
+  return { createdAt: createdAt, id: userId };
+}
+
+/**
+ * LIKE search में %, _ और \ के खास मतलब होते हैं।
+ * User के text में ये हों तो उन्हें साधारण अक्षर बना दो।
+ */
+function escapeLikeText(text: string): string {
+  let result = '';
+  for (const character of text) {
+    if (character === '\\' || character === '%' || character === '_') {
+      result = result + '\\';
+    }
+    result = result + character;
+  }
+  return result;
 }

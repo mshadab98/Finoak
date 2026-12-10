@@ -6,8 +6,10 @@ import {
   type RefreshTokenStore,
 } from '@nestjs/authentication';
 import { DataSource } from 'typeorm';
+import { countUpdatedRows } from '../../common/utils/count-updated-rows.js';
 
-interface Row {
+/** refresh_tokens table की एक row, जैसी DB से आती है। */
+interface RefreshTokenRow {
   id: string;
   family_id: string;
   user_id: string;
@@ -19,43 +21,68 @@ interface Row {
 }
 
 /**
- * PostgreSQL store for refresh tokens, so sign-ins survive restarts and
- * work across instances. Follows the RefreshTokenStore contract:
- * `markRefreshTokenUsed` is ONE conditional UPDATE (no read-then-write),
- * which is what makes stolen-token reuse detectable under concurrency.
+ * Refresh tokens को PostgreSQL में रखता है (memory में नहीं), ताकि server
+ * restart होने पर भी लोग logged in रहें।
+ *
+ * शब्द:
+ *  - token id = token का SHA-256 hash (असली token कभी save नहीं होता)
+ *  - family   = एक login से बने सारे tokens (हर refresh पर नया token, family वही)
+ *  - revoke   = family बंद करना, उसके सारे tokens बेकार
  */
 @Injectable()
 export class TypeOrmRefreshTokenStore implements RefreshTokenStore {
   constructor(
-    @InjectDataSource() private readonly db: DataSource,
+    @InjectDataSource() private readonly dataSource: DataSource,
     storage?: AuthenticationStorage,
   ) {
-    // Registered once by the app; tests construct it without storage.
-    storage?.registerSource({ refreshTokens: this });
+    // App में ये store register होता है; tests इसे बिना storage के बनाते हैं।
+    if (storage) {
+      storage.registerSource({ refreshTokens: this });
+    }
   }
 
+  /** Token id से token निकालो। न मिले तो undefined। */
   async getRefreshToken(id: string): Promise<RefreshTokenRecord | undefined> {
-    const rows: Row[] = await this.db.query(
+    const rows: RefreshTokenRow[] = await this.dataSource.query(
       `SELECT * FROM refresh_tokens WHERE id = $1`,
       [id],
     );
-    const r = rows[0];
-    if (!r) return undefined;
+
+    if (rows.length === 0) {
+      return undefined;
+    }
+    const row = rows[0];
+
     const record: RefreshTokenRecord = {
-      id: r.id,
-      familyId: r.family_id,
-      userId: r.user_id,
-      createdAt: new Date(r.created_at),
-      expiresAt: new Date(r.expires_at),
-      familyExpiresAt: new Date(r.family_expires_at),
+      id: row.id,
+      familyId: row.family_id,
+      userId: row.user_id,
+      createdAt: new Date(row.created_at),
+      expiresAt: new Date(row.expires_at),
+      familyExpiresAt: new Date(row.family_expires_at),
     };
-    if (r.used_at) record.usedAt = new Date(r.used_at);
-    if (r.claims) record.claims = r.claims;
+    if (row.used_at !== null) {
+      record.usedAt = new Date(row.used_at);
+    }
+    if (row.claims !== null) {
+      record.claims = row.claims;
+    }
     return record;
   }
 
+  /** नया token save करो, और पुराने expire हो चुके tokens साफ़ करो। */
   async saveRefreshToken(record: RefreshTokenRecord): Promise<void> {
-    await this.db.query(
+    let usedAt: Date | null = null;
+    if (record.usedAt) {
+      usedAt = record.usedAt;
+    }
+
+    let claimsJson: string | null = null;
+    if (record.claims) {
+      claimsJson = JSON.stringify(record.claims);
+    }
+
+    await this.dataSource.query(
       `INSERT INTO refresh_tokens
          (id, family_id, user_id, created_at, expires_at, family_expires_at, used_at, claims)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
@@ -66,33 +93,45 @@ export class TypeOrmRefreshTokenStore implements RefreshTokenStore {
         record.createdAt,
         record.expiresAt,
         record.familyExpiresAt,
-        record.usedAt ?? null,
-        record.claims ? JSON.stringify(record.claims) : null,
+        usedAt,
+        claimsJson,
       ],
     );
-    // Keep the tables bounded: families past their absolute expiry are dead.
-    await this.db.query(
+
+    // सफ़ाई: जिन families की पूरी उम्र खत्म हो गई, उन्हें हटाओ
+    const now = record.createdAt;
+    await this.dataSource.query(
       `DELETE FROM refresh_tokens WHERE family_expires_at < $1`,
-      [record.createdAt],
+      [now],
     );
-    await this.db.query(
+    await this.dataSource.query(
       `DELETE FROM refresh_token_revocations WHERE family_expires_at < $1`,
-      [record.createdAt],
+      [now],
     );
   }
 
-  async markRefreshTokenUsed(id: string, at: Date): Promise<boolean> {
-    const rows: unknown[] = await this.db.query(
+  /**
+   * Token को "इस्तेमाल हो गया" mark करो।
+   * true  = अभी हमने mark किया (पहली बार इस्तेमाल)।
+   * false = पहले से इस्तेमाल हो चुका था → चोरी का शक।
+   *
+   * ये एक ही UPDATE query है (पहले पढ़ो फिर लिखो नहीं), ताकि दो requests
+   * एक साथ आएं तो भी सिर्फ एक ही जीते।
+   */
+  async markRefreshTokenUsed(id: string, usedAt: Date): Promise<boolean> {
+    const result: unknown[] = await this.dataSource.query(
       `UPDATE refresh_tokens SET used_at = $2
         WHERE id = $1 AND used_at IS NULL
         RETURNING id`,
-      [id, at],
+      [id, usedAt],
     );
-    return rowsAffected(rows) === 1;
+    const updatedCount = countUpdatedRows(result);
+    return updatedCount === 1;
   }
 
+  /** एक family (एक login) बंद करो। बाद में बने tokens भी बंद रहेंगे। */
   async revokeRefreshTokenFamily(familyId: string): Promise<void> {
-    await this.db.query(
+    await this.dataSource.query(
       `INSERT INTO refresh_token_revocations (family_id, user_id, family_expires_at)
        SELECT $1::varchar, max(user_id), max(family_expires_at)
          FROM refresh_tokens WHERE family_id = $1::varchar
@@ -101,16 +140,18 @@ export class TypeOrmRefreshTokenStore implements RefreshTokenStore {
     );
   }
 
+  /** क्या ये family बंद हो चुकी है? */
   async isRefreshTokenFamilyRevoked(familyId: string): Promise<boolean> {
-    const rows: unknown[] = await this.db.query(
+    const rows: unknown[] = await this.dataSource.query(
       `SELECT 1 FROM refresh_token_revocations WHERE family_id = $1`,
       [familyId],
     );
     return rows.length > 0;
   }
 
+  /** User के सारे logins बंद करो (जैसे password बदलने या block होने पर)। */
   async revokeUserRefreshTokens(userId: string): Promise<void> {
-    await this.db.query(
+    await this.dataSource.query(
       `INSERT INTO refresh_token_revocations (family_id, user_id, family_expires_at)
        SELECT family_id, $1::varchar, max(family_expires_at)
          FROM refresh_tokens WHERE user_id = $1::varchar
@@ -119,16 +160,4 @@ export class TypeOrmRefreshTokenStore implements RefreshTokenStore {
       [userId],
     );
   }
-}
-
-/** pg returns [rows, count] for UPDATE ... RETURNING through TypeORM. */
-function rowsAffected(result: unknown[]): number {
-  if (
-    result.length === 2 &&
-    Array.isArray(result[0]) &&
-    typeof result[1] === 'number'
-  ) {
-    return result[1];
-  }
-  return result.length;
 }

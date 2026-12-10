@@ -3,8 +3,14 @@ import { Transform } from 'class-transformer';
 import { IsNotEmpty, IsString, Length, MaxLength } from 'class-validator';
 import { StrongPassword } from '../../../common/validators/strong-password.decorator.js';
 
-const trim = ({ value }: { value: unknown }) =>
-  typeof value === 'string' ? value.trim() : value;
+/** आगे-पीछे की space हटाओ। */
+function trim(params: { value: unknown }): unknown {
+  const value = params.value;
+  if (typeof value !== 'string') {
+    return value;
+  }
+  return value.trim();
+}
 
 /**
  * Only fields a user may change about themselves. Email, status, lockout

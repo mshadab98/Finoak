@@ -9,25 +9,48 @@ import { UsersService } from '../users/users.service.js';
 import type { AuthUser } from './auth.types.js';
 
 /**
- * Verifies `Authorization: Bearer <access token>` and loads the user on
- * every request, so a blocked user is locked out immediately (not when
- * their token expires). Roles are never trusted from token claims.
+ * हर request पर "Authorization: Bearer <token>" वाला token जांचता है।
+ *
+ * Token सही होने पर user को हर बार DB से दोबारा पढ़ता है, ताकि:
+ *  - block हुआ user तुरंत बाहर हो जाए
+ *  - role बदलने का असर तुरंत हो
+ * Roles कभी token के अंदर से नहीं लिए जाते।
  */
 @Injectable()
 export class JwtAuth extends JwtBearerProvider<AuthUser> {
   constructor(
-    private readonly users: UsersService,
-    private readonly roles: RolesService,
+    private readonly usersService: UsersService,
+    private readonly rolesService: RolesService,
     registry: AuthenticationRegistry,
   ) {
     super();
     registry.registerProvider(this);
   }
 
-  async validate({ sub }: JwtClaims): Promise<AuthUser | null> {
-    if (!sub) return null;
-    const user = await this.users.findActiveById(sub);
-    if (!user) return null;
-    return { ...user, ...(await this.roles.getUserAccess(user.id)) };
+  async validate(claims: JwtClaims): Promise<AuthUser | null> {
+    // "sub" में user की id होती है
+    const userId = claims.sub;
+    if (!userId) {
+      return null;
+    }
+
+    // सिर्फ ACTIVE user ही मिलेगा
+    const user = await this.usersService.findActiveById(userId);
+    if (user === null) {
+      return null;
+    }
+
+    const access = await this.rolesService.getUserAccess(user.id);
+
+    const authUser: AuthUser = {
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName,
+      status: user.status,
+      createdAt: user.createdAt,
+      roles: access.roles,
+      permissions: access.permissions,
+    };
+    return authUser;
   }
 }

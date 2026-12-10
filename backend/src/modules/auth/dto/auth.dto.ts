@@ -9,11 +9,23 @@ import {
   MaxLength,
 } from 'class-validator';
 
-const normalizeEmail = ({ value }: { value: unknown }) =>
-  typeof value === 'string' ? value.trim().toLowerCase() : value;
+/** Email के आगे-पीछे की space हटाओ और छोटे अक्षरों में करो। */
+function normalizeEmail(params: { value: unknown }): unknown {
+  const value = params.value;
+  if (typeof value !== 'string') {
+    return value;
+  }
+  return value.trim().toLowerCase();
+}
 
-const trim = ({ value }: { value: unknown }) =>
-  typeof value === 'string' ? value.trim() : value;
+/** आगे-पीछे की space हटाओ। */
+function trim(params: { value: unknown }): unknown {
+  const value = params.value;
+  if (typeof value !== 'string') {
+    return value;
+  }
+  return value.trim();
+}
 
 export class RegisterDto {
   @ApiProperty({ example: 'asha@example.com' })

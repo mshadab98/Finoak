@@ -82,28 +82,40 @@ export class EnvironmentVariables {
 
 const PLACEHOLDER_SECRETS = new Set(['change_me', 'password', 'postgres', '']);
 
+/**
+ * App शुरू होते ही .env की हर value जांचो।
+ * कुछ गलत या गायब हो तो app शुरू ही नहीं होगा।
+ */
 export function validateEnv(
   config: Record<string, unknown>,
 ): EnvironmentVariables {
+  // .env की values (सब text होती हैं) को सही types में बदलो
   const env = plainToInstance(EnvironmentVariables, config, {
     enableImplicitConversion: true,
   });
 
   const errors = validateSync(env, { skipMissingProperties: false });
 
-  // Error text lists only variable names and rule names — never values (Rule 12).
-  const problems = errors.map(
-    (e) => `${e.property}: ${Object.keys(e.constraints ?? {}).join(', ')}`,
-  );
-
-  if (
-    env.NODE_ENV === NodeEnv.Production &&
-    PLACEHOLDER_SECRETS.has(env.DB_PASSWORD ?? '')
-  ) {
-    problems.push('DB_PASSWORD: placeholder value not allowed in production');
+  // Error में सिर्फ variable का नाम और नियम — कभी उसकी value नहीं (Rule 12)
+  const problems: string[] = [];
+  for (const error of errors) {
+    let ruleNames: string[] = [];
+    if (error.constraints) {
+      ruleNames = Object.keys(error.constraints);
+    }
+    problems.push(error.property + ': ' + ruleNames.join(', '));
   }
 
-  if (env.JWT_ACCESS_SECRET?.startsWith('change_me')) {
+  // Production में नकली DB password नहीं चलेगा
+  if (env.NODE_ENV === NodeEnv.Production) {
+    const dbPassword = env.DB_PASSWORD || '';
+    if (PLACEHOLDER_SECRETS.has(dbPassword)) {
+      problems.push('DB_PASSWORD: placeholder value not allowed in production');
+    }
+  }
+
+  // JWT secret अभी भी .env.example वाला placeholder है?
+  if (env.JWT_ACCESS_SECRET && env.JWT_ACCESS_SECRET.startsWith('change_me')) {
     problems.push(
       'JWT_ACCESS_SECRET: placeholder value, generate a real secret',
     );
@@ -111,7 +123,7 @@ export function validateEnv(
 
   if (problems.length > 0) {
     throw new Error(
-      `Invalid environment configuration:\n- ${problems.join('\n- ')}`,
+      'Invalid environment configuration:\n- ' + problems.join('\n- '),
     );
   }
 

@@ -1,6 +1,6 @@
 /**
- * Role and permission codes. The rows themselves are created by migrations
- * (Rule 11); these constants must match them.
+ * Roles और permissions के नाम।
+ * असली rows migration से DB में बनती हैं (Rule 11) — ये नाम उनसे मेल खाने चाहिए।
  */
 export enum RoleCode {
   Customer = 'CUSTOMER',
@@ -17,25 +17,35 @@ export enum PermissionCode {
   RolesAssign = 'roles:assign',
 }
 
-/** Only a SUPER_ADMIN may grant or remove these. */
-export const PRIVILEGED_ROLES: readonly RoleCode[] = [
-  RoleCode.Admin,
-  RoleCode.SuperAdmin,
-];
+/** ये roles सिर्फ SUPER_ADMIN दे या हटा सकता है। */
+export const PRIVILEGED_ROLES: string[] = [RoleCode.Admin, RoleCode.SuperAdmin];
 
-/** Higher number = more power. Used so nobody can act on someone above them. */
-export const ROLE_RANK: Record<RoleCode, number> = {
-  [RoleCode.Customer]: 0,
-  [RoleCode.Merchant]: 0,
-  [RoleCode.Support]: 1,
-  [RoleCode.Admin]: 2,
-  [RoleCode.SuperAdmin]: 3,
+/**
+ * हर role की ताकत (rank)। बड़ा नंबर = ज़्यादा ताकत।
+ * कोई भी अपने बराबर या अपने से ऊपर वाले पर action नहीं ले सकता।
+ */
+export const ROLE_RANK: Record<string, number> = {
+  CUSTOMER: 0,
+  MERCHANT: 0,
+  SUPPORT: 1,
+  ADMIN: 2,
+  SUPER_ADMIN: 3,
 };
 
-export function highestRank(roles: readonly string[]): number {
-  return Math.max(0, ...roles.map((r) => ROLE_RANK[r as RoleCode] ?? 0));
+/** किसी user के सारे roles में सबसे बड़ा rank। */
+export function highestRank(roles: string[]): number {
+  let highest = 0;
+  for (const role of roles) {
+    const rank = ROLE_RANK[role];
+    if (rank !== undefined && rank > highest) {
+      highest = rank;
+    }
+  }
+  return highest;
 }
 
-export function isRoleCode(value: string): value is RoleCode {
-  return (Object.values(RoleCode) as string[]).includes(value);
+/** क्या ये नाम हमारे roles में से एक है? */
+export function isRoleCode(value: string): boolean {
+  const allRoles: string[] = Object.values(RoleCode);
+  return allRoles.includes(value);
 }

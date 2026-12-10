@@ -16,57 +16,90 @@ import type { AuthUser } from './auth.types.js';
 import { CredentialsService } from './credentials.service.js';
 import { LoginDto, RefreshTokenDto, RegisterDto } from './dto/auth.dto.js';
 
-/** Stricter per-IP limits on credential endpoints (brute force). */
-const STRICT = { default: { limit: 5, ttl: 60_000 } };
+/** Login/register पर सख्त limit: 1 मिनट में 5 बार (brute force से बचाव)। */
+const FIVE_PER_MINUTE = { default: { limit: 5, ttl: 60000 } };
 
+/** Refresh पर थोड़ी ढीली limit: 1 मिनट में 20 बार। */
+const TWENTY_PER_MINUTE = { default: { limit: 20, ttl: 60000 } };
+
+/**
+ * /api/v1/auth/... वाले सारे URLs यहाँ हैं।
+ * Controller सिर्फ request लेता है और service को काम सौंपता है।
+ */
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
   constructor(
-    private readonly credentials: CredentialsService,
-    private readonly tokens: TokenService,
+    private readonly credentialsService: CredentialsService,
+    private readonly tokenService: TokenService,
   ) {}
 
+  /** POST /auth/register — नया account बनाओ। */
   @Public()
-  @Throttle(STRICT)
+  @Throttle(FIVE_PER_MINUTE)
   @Post('register')
-  register(@Body() body: RegisterDto): Promise<PublicUser> {
-    return this.credentials.register(body);
+  async register(@Body() body: RegisterDto): Promise<PublicUser> {
+    const newUser = await this.credentialsService.register(body);
+    return newUser;
   }
 
+  /** POST /auth/login — सही email/password पर tokens दो। */
   @Public()
-  @Throttle(STRICT)
+  @Throttle(FIVE_PER_MINUTE)
   @Post('login')
   @HttpCode(200)
-  async login(@Body() body: LoginDto, @Ip() ip: string) {
-    const user = await this.credentials.verify(
+  async login(@Body() body: LoginDto, @Ip() ipAddress: string) {
+    const user = await this.credentialsService.verify(
       body.email,
       body.password,
-      ip ?? null,
+      ipAddress,
     );
-    if (!user) throw new UnauthorizedException('Invalid email or password');
-    const tokens = await this.tokens.issue(user.id, { method: 'password' });
-    return { tokenType: 'Bearer', ...tokens };
+
+    if (user === null) {
+      throw new UnauthorizedException('Invalid email or password');
+    }
+
+    const tokens = await this.tokenService.issue(user.id, {
+      method: 'password',
+    });
+
+    return {
+      tokenType: 'Bearer',
+      accessToken: tokens.accessToken,
+      expiresIn: tokens.expiresIn,
+      refreshToken: tokens.refreshToken,
+    };
   }
 
-  /** Rotates: the old refresh token is spent; reusing it revokes the sign-in. */
+  /**
+   * POST /auth/refresh — पुराना refresh token देकर नए tokens लो।
+   * पुराना token इसके बाद बेकार हो जाता है। कोई उसे दोबारा भेजे,
+   * तो माना जाता है कि token चोरी हुआ, और पूरा login बंद हो जाता है।
+   */
   @Public()
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @Throttle(TWENTY_PER_MINUTE)
   @Post('refresh')
   @HttpCode(200)
   async refresh(@Body() body: RefreshTokenDto) {
-    const tokens = await this.tokens.refresh(body.refreshToken);
-    return { tokenType: 'Bearer', ...tokens };
+    const tokens = await this.tokenService.refresh(body.refreshToken);
+
+    return {
+      tokenType: 'Bearer',
+      accessToken: tokens.accessToken,
+      expiresIn: tokens.expiresIn,
+      refreshToken: tokens.refreshToken,
+    };
   }
 
-  /** Same answer for unknown tokens (RFC 7009). */
+  /** POST /auth/logout — refresh token बंद करो। अनजान token पर भी वही जवाब। */
   @Public()
   @Post('logout')
   @HttpCode(204)
   async logout(@Body() body: RefreshTokenDto): Promise<void> {
-    await this.tokens.revoke(body.refreshToken);
+    await this.tokenService.revoke(body.refreshToken);
   }
 
+  /** GET /auth/me — login किया हुआ user कौन है। */
   @ApiBearerAuth()
   @Can.Anyone()
   @Get('me')
